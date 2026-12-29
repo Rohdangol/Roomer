@@ -1,5 +1,24 @@
 # Roomer shared data model
 
+**Current roommate schema** supersedes earlier known-roommate proposals and
+manual occupancy entry. See [Roommate review](RENTAL_WORKFLOWS.md#roommate-review).
+
+- listings.0006 adds ListingRevision.roommates_allowed, default false. A
+  database check requires capacity of at least two when enabled.
+- rentals.0003 adds RentalRequest.roommate_consent and rejection_reason.
+  New totals equal one plus the current declarations. Existing totals survive
+  unchanged, including multi-person requests without declarations.
+- RoommateSubmission belongs to a request without a User account. It records
+  name, phone, relationship, ID type/number, AD issue date, two private
+  JPEG/PNG file references and submission time. A unique protected previous
+  link retains the rejected version. Rows without a replacement are current.
+- RoommateReview is a protected one-to-one decision with reviewer, timestamp
+  and rejection reason. Absence means pending. Submission and review history
+  are append-only through the workflow.
+- AgreementTerms.permitted_occupants is a versioned JSON list of names and
+  relationships, empty for legacy terms. No identity file, phone or document
+  number is copied into that list.
+
 ## Authority and scope
 
 Sources: the supplied Database Architecture and ER Implementation Specification, Roomer Database ER Diagram.png, Roomer Wireframe.pdf (29 pages), existing accounts models/migrations, and the user's subsequent decisions. Explicit user decisions override conflicting diagram/wireframe examples.

@@ -73,3 +73,10 @@ ownership/history, invalid uploads/administrative-field rejection, and Profile
 upload/email-confirmation CSRF. Temporary file storage was used; no development
 uploads/accounts created. Owner immutable-history extension remains deferred
 as described in DATA_MODEL.md, separate from these new tenant attempts.
+
+## Roommate verification update for Shru
+
+Roommates use separate protected rental submissions with no account. The
+tenant ID date rules, supported types, private storage, file validators and
+authorized file response are shared. Only staff with rentals.add_roommatereview
+may access roommate files. See [deployment and checks](AGREEMENT_HANDOFF.md#roommate-integration-for-shru).

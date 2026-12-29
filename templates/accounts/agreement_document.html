@@ -5,6 +5,6 @@
 <h2>Tenant</h2>{% include 'accounts/_agreement_party.html' with party=terms.tenant_snapshot %}
 <h2>Owner</h2>{% include 'accounts/_agreement_party.html' with party=terms.owner_snapshot %}
 <h2>House Rules</h2>{% include 'accounts/_agreement_rules.html' %}
-<h2>Additional Terms &amp; Conditions</h2>{{ terms.additional_terms|linebreaks }}
+<h2>Additional Terms &amp; Conditions</h2>{{ terms.additional_terms|default:'No additional terms.'|linebreaks }}
 <h2>Agreement Confirmation</h2>{% include 'accounts/_agreement_confirmations.html' %}
 </body></html>

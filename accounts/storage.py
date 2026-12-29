@@ -19,6 +19,10 @@ def verification_document_path(instance, filename):
     return f"{instance.user_id}/{uuid4().hex}{Path(filename).suffix.lower()}"
 
 
+def roommate_document_path(instance, filename):
+    return f"roommates/{instance.application_id}/{uuid4().hex}{Path(filename).suffix.lower()}"
+
+
 def validate_identity_document(document):
     if document.size > 5 * 1024 * 1024:
         raise ValidationError("The document must be 5 MB or smaller.")

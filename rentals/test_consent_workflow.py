@@ -39,6 +39,82 @@ class ConsentFixture(RentalFixtures):
 
 
 class ConsentWorkflowTests(ConsentFixture, TestCase):
+    def test_completed_rental_releases_room_and_sent_history(self):
+        agreement = self.prepared(self.accepted())
+        first = agreement.current_terms
+        send_agreement(self.owner, agreement.pk, first.pk)
+        request_agreement_changes(self.tenant, agreement.pk, first.pk, "Clarify rent")
+        agreement = self.prepared(agreement)
+        self.client.force_login(self.tenant)
+        page = self.client.get(reverse("accounts:agreement_details", args=[agreement.pk]))
+        self.assertContains(page, "Clarify rent")
+        self.assertNotContains(page, reverse("accounts:agreement_version", args=[agreement.pk, agreement.current_terms.version]))
+        admin = self.reviewer()
+        staff = User.objects.create_user(username="observer", email="observer@example.test", is_staff=True)
+        staff.user_permissions.add(*Permission.objects.filter(codename__in=["view_rentalagreement", "approve_rentalagreement"]))
+        send_agreement(self.owner, agreement.pk, agreement.current_terms_id)
+        confirm_agreement(self.tenant, agreement.pk, agreement.current_terms_id)
+        self.assertFalse(staff.notifications.exists())
+        self.assertTrue(admin.notifications.filter(title="Agreement awaiting approval").exists())
+        review_agreement(admin, agreement.pk, agreement.current_terms_id, "approve")
+        old = self.client.get(reverse("accounts:agreement_version", args=[agreement.pk, first.version]))
+        self.assertNotContains(old, "Download Agreement")
+        after = agreement.current_terms.end_date + timedelta(days=1)
+        with patch("rentals.agreement_services.local_today", return_value=after):
+            self.assertEqual(activate_scheduled(agreement.pk), "completed")
+            application = self.submit(self.other, preferred_move_in=after)
+            accepted = decide_request(self.owner, application.pk, "accept")
+            self.assertEqual(accepted.agreement.status, "draft")
+
+    def test_room_availability_and_tenant_actions(self):
+        from accounts.models import OwnerVerification
+        from accounts.room_search import search_rooms
+        from saved_rooms.services import save_room
+        available = local_today() + timedelta(days=5)
+        self.listing.revisions.update(available_from=available, roommates_allowed=True)
+        self.client.force_login(self.tenant)
+        room_url = reverse("accounts:room_details", args=[self.listing.pk])
+        save_room(self.tenant, self.listing.pk)
+        self.assertContains(self.client.get(reverse("accounts:saved_rooms")), "Roommates allowed")
+        results = self.client.get(reverse("accounts:find_rooms"), {"roommates_allowed": "on"})
+        self.assertFalse(results.context["show_recommendations"])
+        application = self.submit(preferred_move_in=available)
+        self.assertContains(self.client.get(room_url), "View Request")
+        agreement = decide_request(self.owner, application.pk, "accept").agreement
+        with self.assertRaises(ValidationError):
+            self.prepared(agreement, available - timedelta(days=1))
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get(room_url), 'aria-label="Save room"')
+        OwnerVerification.objects.filter(user=self.owner).update(status="pending")
+        self.assertFalse(search_rooms({}, tenant=self.other).exists())
+        self.assertEqual(self.client.get(room_url).status_code, 404)
+
+    def test_optional_terms_and_tenant_review_links(self):
+        agreement = self.accepted()
+        request_url = reverse("accounts:request_details", args=[agreement.rental_request_id])
+        room_url = reverse("accounts:room_details", args=[agreement.listing_id])
+        self.client.force_login(self.tenant)
+        self.assertNotContains(self.client.get(request_url), "Review Agreement")
+        self.client.force_login(self.owner)
+        today = local_today()
+        self.client.post(reverse("accounts:owner_agreement_prepare", args=[agreement.rental_request_id]),
+            dict(terms_id=agreement.current_terms_id, monthly_rent=10000, security_deposit=0,
+                payment_due_day=5, start_date=today, end_date=today + timedelta(days=30)))
+        agreement.refresh_from_db()
+        self.client.post(reverse("accounts:owner_agreement_send", args=[agreement.pk]),
+            dict(terms_id=agreement.current_terms_id, confirm="on"))
+        agreement.refresh_from_db()
+        self.assertEqual(agreement.status, "awaiting_tenant")
+        self.assertEqual(agreement.current_terms.additional_terms, "")
+        self.client.force_login(self.tenant)
+        for url in (request_url, room_url):
+            self.assertContains(self.client.get(url), "Review Agreement")
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get(room_url), "Review Agreement")
+        self.client.force_login(self.reviewer())
+        self.assertContains(self.client.get(reverse("accounts:admin_agreement_details", args=[agreement.pk])),
+            "No additional terms.")
+
     def test_acceptance_reserves_and_creates_only_one_draft(self):
         first = self.submit()
         other = self.submit(self.other)

@@ -6,7 +6,7 @@
 
 {% endblock %}
 {% block css_scope %}roomer-core css-owner-home css-owner-request-details-2 css-rental-workflows-5 css-request-details css-tenant-requests{% endblock %}
-{% block scripts %}<script src="{% static 'accounts/owner_request_decision.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'accounts/owner_request_decision.js' %}?v=2" defer></script>{% endblock %}
 {% block request_back %}<a class="request-back" href="{% url 'accounts:owner_requests' %}">&larr; Back to Requests</a>{% endblock %}
 {% block request_room_link %}<a class="request-view-room" href="{% url 'accounts:owner_listing_details' application.listing_id %}">View Room</a>{% endblock %}
 {% block request_participant %}

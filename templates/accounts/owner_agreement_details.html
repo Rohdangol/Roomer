@@ -23,7 +23,7 @@
     <section class="agreement-detail-section" aria-labelledby="agreement-terms-title"><h2 id="agreement-terms-title">Agreement Terms</h2>
         {# Rent, deposit, occupancy, dates, due day and rules must use stored agreed values. #}
         {# Never bind agreement terms to the listing's mutable current revision. #}
-        {% block agreement_terms %}<dl class="agreement-term-grid"><div><dt>Monthly Rent</dt><dd>Rs {{ terms.monthly_rent|floatformat:'-2' }}</dd></div><div><dt>Security Deposit</dt><dd>Rs {{ terms.security_deposit|floatformat:'-2' }}</dd></div><div><dt>Payment Due Day</dt><dd>{% if terms.payment_due_day %}{{ terms.payment_due_day }} of every month{% else %}Owner must supply{% endif %}</dd></div><div><dt>Occupancy (from request)</dt><dd>{{ terms.total_occupancy }} {{ terms.total_occupancy|pluralize:'person,people' }}</dd></div><div class="owner-agreement-duration"><dt>Duration ({% if agreement.workflow_version == 1 %}exclusive end, legacy{% else %}inclusive end{% endif %})</dt><dd>{{ terms.start_date|date:'M j, Y' }} &ndash; {{ terms.end_date|date:'M j, Y'|default:'End date needed' }}</dd></div></dl>{% endblock %}
+        {% block agreement_terms %}<dl class="agreement-term-grid"><div><dt>Monthly Rent</dt><dd>Rs {{ terms.monthly_rent|floatformat:'-2' }}</dd></div><div><dt>Security Deposit</dt><dd>Rs {{ terms.security_deposit|floatformat:'-2' }}</dd></div><div><dt>Payment Due Day</dt><dd>{% if terms.payment_due_day %}{{ terms.payment_due_day }} of every month{% else %}Owner must supply{% endif %}</dd></div><div><dt>Occupancy (from request)</dt><dd>{{ terms.total_occupancy }} {{ terms.total_occupancy|pluralize:'person,people' }}</dd></div><div class="owner-agreement-duration"><dt>Duration ({% if agreement.workflow_version == 1 %}exclusive end, legacy{% else %}inclusive end{% endif %})</dt><dd>{{ terms.start_date|date:'M j, Y' }} &ndash; {{ terms.end_date|date:'M j, Y'|default:'End date needed' }}</dd></div></dl>{% include 'accounts/_occupants.html' %}{% endblock %}
     </section>
     <div class="owner-request-columns agreement-participant-columns">
         <section aria-labelledby="agreement-tenant-title"><h2 id="agreement-tenant-title">Tenant</h2>{% block agreement_tenant %}{% include 'accounts/_owner_agreement_party.html' with party=terms.tenant_snapshot party_role='Tenant' verified=tenant_verified %}{% endblock %}</section>
@@ -34,12 +34,12 @@
             {% block agreement_house_rules %}{% include 'accounts/_agreement_rules.html' %}{% endblock %}
         </section>
         <section aria-labelledby="agreement-additional-title"><h2 id="agreement-additional-title">Additional Terms &amp; Conditions</h2>
-            {% block agreement_additional_terms %}<div class="rental-message owner-agreement-additional">{{ terms.additional_terms|default:'Additional terms must be supplied before sending.' }}</div>{% endblock %}
+            {% block agreement_additional_terms %}<div class="rental-message owner-agreement-additional">{{ terms.additional_terms|default:'No additional terms.' }}</div>{% endblock %}
         </section>
     </div>
     <section class="agreement-detail-section" aria-labelledby="agreement-confirmation-title"><h2 id="agreement-confirmation-title">Agreement Confirmation</h2>
         {% block agreement_confirmation %}<dl class="agreement-confirmations"><div><dt>Prepared by</dt><dd>{{ terms.owner_snapshot.full_name|default:'Owner' }}<br><time datetime="{{ terms.prepared_at|date:'c' }}">{{ terms.prepared_at|date:'M j, Y' }}</time></dd></div><div><dt>Approved by</dt><dd>{% if terms.approved_at %}{{ terms.approved_by.full_name|default:'Admin reviewer' }}<br><time datetime="{{ terms.approved_at|date:'c' }}">{{ terms.approved_at|date:'M j, Y' }}</time>{% else %}Not yet approved{% endif %}</dd></div></dl>{% endblock %}
     </section>
-    <section class="agreement-review-section"><h2>{% block agreement_review_heading %}Review all agreement details before sending them to the tenant.{% endblock %}</h2>{% include 'accounts/_agreement_actions.html' %}</section>
+    <section class="agreement-review-section"><h2>{% block agreement_review_heading %}{% if send_blocker %}Complete the agreement before sending{% elif can_send %}Review all agreement details before sending them to the tenant.{% else %}Agreement status and history{% endif %}{% endblock %}</h2>{% include 'accounts/_agreement_actions.html' %}</section>
 </div>
 {% endblock %}

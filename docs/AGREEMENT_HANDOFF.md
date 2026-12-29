@@ -1,5 +1,28 @@
 # Agreement workflow handoff for Shru
 
+## Roommate integration for Shru
+
+Branch `feature/roommate-system` starts at `feature/agreement-consent-approval`.
+Apply both listings.0006 and rentals.0003 with
+`.\venv\Scripts\python.exe manage.py migrate`. Grant trusted active staff
+`rentals.add_roommatereview` for the custom queue and private images. Existing
+account verification permissions alone do not grant roommate ID access.
+Keep private_identity outside public media and include it in private backups.
+
+Shared changes touch listing revisions, owner forms, tenant search, rental
+forms/services, accounts URLs and private file delivery, custom Admin,
+request modal JS, shared CSS and agreement displays. No accounts migration
+or scoring change. Existing occupancy totals remain as recorded. See
+[the workflow](RENTAL_WORKFLOWS.md#roommate-review) for legacy handling.
+
+Check a two-person approved listing with sharing enabled. Submit a roommate
+as Tenant, reject the ID as Admin, correct it as Tenant and approve the new
+submission as Admin. Confirm Owner acceptance is blocked until approval,
+then verify reservation, permitted occupants and the normal consent sequence.
+Inspect the final download for names and relationships only for roommates.
+
+## Earlier agreement handoff
+
 Branch: feature/agreement-consent-approval. Prepared for the requested base and
 recommendation commit. Canonical rules: [RENTAL_WORKFLOWS.md](RENTAL_WORKFLOWS.md).
 

@@ -1,13 +1,15 @@
 from django.shortcuts import redirect, render
-from django.http import HttpResponse
 from django.views.decorators.http import require_GET
 
 from accounts.permissions import account_destination, owner_needs_verification
 
 
 @require_GET
-def empty_page(request):
-    return HttpResponse('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Roomer</title></head><body style="background:white"></body></html>')
+def information_page(request):
+    return render(request, "core/information.html", {
+        "page": request.resolver_match.url_name,
+        "account_destination": account_destination(request.user) if request.user.is_authenticated else "accounts:login",
+    })
 
 
 def home(request):

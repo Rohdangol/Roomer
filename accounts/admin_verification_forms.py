@@ -4,7 +4,7 @@ from .models import OwnerVerification
 
 class VerificationFilterForm(forms.Form):
     status = forms.ChoiceField(choices=[("all", "All"), *OwnerVerification.Status.choices], required=False)
-    role = forms.ChoiceField(choices=[("all", "All roles"), ("tenant", "Tenant"), ("owner", "Owner")], required=False)
+    role = forms.ChoiceField(choices=[("all", "All roles"), ("tenant", "Tenant"), ("owner", "Owner"), ("roommate", "Roommate")], required=False)
     q = forms.CharField(required=False, max_length=254, label="Search by name or email")
 
 

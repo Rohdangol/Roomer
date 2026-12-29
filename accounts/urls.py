@@ -1,7 +1,7 @@
 from django.urls import path
 from saved_rooms import views as saved_views
 from . import listing_geocoding
-from rentals import views as rental_views
+from rentals import roommate_views, views as rental_views
 from rentals import agreement_views as rental_agreement_views
 
 from . import verification_views, notification_views, agreement_views, profile_views, request_views, tenant_views, owner_views, owner_management_views, owner_request_views, owner_agreement_views, owner_profile_views, admin_dashboard_views, admin_user_views, admin_listing_views, admin_agreement_views, admin_profile_views, admin_verification_views, views
@@ -9,6 +9,10 @@ from . import verification_views, notification_views, agreement_views, profile_v
 app_name = "accounts"
 
 urlpatterns = [
+    path("tenant/roommates/<int:pk>/correct/", roommate_views.correct, name="roommate_correct"),
+    path("admin/roommates/", roommate_views.queue, name="roommate_queue"),
+    path("admin/roommates/<int:pk>/", roommate_views.review, name="roommate_review"),
+    path("admin/roommates/<int:pk>/<str:side>/", roommate_views.document, name="roommate_document"),
     path("tenant/locations/suggestions/", listing_geocoding.tenant_suggestions, name="tenant_location_suggestions"),
     path("tenant/agreements/<int:pk>/changes/", rental_agreement_views.agreement_action, {"action": "changes"}, name="agreement_changes"),
     path("admin/agreements/<int:pk>/approve/", rental_agreement_views.agreement_action, {"role": "admin", "action": "approve"}, name="admin_agreement_approve"),

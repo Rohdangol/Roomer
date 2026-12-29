@@ -50,7 +50,7 @@ def saved_rooms(request):
         if room is not None:
             revision = room.published_revision
             photo = next(iter(revision.photos.all()), None)
-            entry.update(title=revision.title, location=revision.location_display, rent=revision.monthly_rent,
+            entry.update(title=revision.title, roommates_allowed=revision.roommates_allowed, location=revision.location_display, rent=revision.monthly_rent,
                 photo_url=reverse("accounts:tenant_photo", args=[photo.pk]) if photo else "",
                 detail_url=reverse("accounts:room_details", args=[room.pk]),
                 status=room.get_listing_status_display(), can_request=room.listing_status == "available")

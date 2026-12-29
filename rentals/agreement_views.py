@@ -10,8 +10,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.admin_dashboard_views import require_staff
-from .agreement_services import (complete_agreement, confirm_agreement, finalize_agreement, local_today,
-    prepare_agreement, scoped_agreements, send_agreement, request_agreement_changes, review_agreement)
+from .agreement_services import (AGREEMENT_REVIEW_PERMISSIONS, agreement_availability, complete_agreement, confirm_agreement, finalize_agreement, local_today,
+    prepare_agreement, scoped_agreements, send_agreement, request_agreement_changes, review_agreement, validate_sendable)
 from .forms import AgreementActionForm, AgreementTermsForm, AgreementReasonForm
 from .models import RentalAgreement
 from .views import request_access, scoped_requests
@@ -94,8 +94,7 @@ def agreement_detail(request, pk, role="tenant", version=None):
         terms = get_object_or_404(versions, version=version)
     current = terms.pk == agreement.current_terms_id
     modern = agreement.workflow_version == 2
-    can_review = role == "admin" and all(request.user.has_perm(p) for p in (
-        "rentals.change_rentalagreement", "rentals.approve_rentalagreement"))
+    can_review = role == "admin" and request.user.has_perms(AGREEMENT_REVIEW_PERMISSIONS)
     # A Tenant can read prior sent versions while an unsent replacement is private.
     reviews = agreement.versions.filter(pk__in=versions.values("pk")).prefetch_related("reviews__reviewer")
     context = {"agreement": agreement, "terms": terms, "role": role, "versions": versions,
@@ -107,9 +106,16 @@ def agreement_detail(request, pk, role="tenant", version=None):
         "can_complete": current and agreement.status == "active" and terms.end_date and
             (local_today() > terms.end_date if modern else local_today() >= terms.end_date) and
             (role == "owner" or (role == "admin" and request.user.has_perm("rentals.change_rentalagreement"))),
-        "can_download": agreement.status in ("scheduled", "active", "completed"),
+        "can_download": current and agreement.status in ("scheduled", "active", "completed"),
         "detail_url": reverse(detail_name(role), args=[pk]),
     }
+    # The reservation creates an incomplete first draft. Offer consent only after editing.
+    if context["can_send"]:
+        try:
+            validate_sendable(terms)
+        except ValidationError as error:
+            context["can_send"] = False
+            context["send_blocker"] = " ".join(error.messages)
     if role in ("owner", "tenant"):
         from accounts.models import OwnerVerification, TenantIdentityAttempt
         # Badges describe actual identity approval, never inferred from agreement consent.
@@ -140,7 +146,8 @@ def agreement_prepare(request, pk):
         "start_date": max(local_today(), application.preferred_move_in, application.listing.published_revision.available_from),
     }
     form = AgreementTermsForm(request.POST if request.method == "POST" else None, initial=initial)
-    form.fields["start_date"].widget.attrs["min"] = local_today().isoformat()
+    available_from = agreement_availability(terms) if terms else application.listing.published_revision.available_from
+    form.fields["start_date"].widget.attrs["min"] = max(local_today(), available_from).isoformat()
     if request.method == "POST" and form.is_valid():
         try:
             submitted_terms_id = request.POST.get("terms_id", "").strip()
@@ -183,7 +190,10 @@ def agreement_action(request, pk, action, role="tenant"):
         except IntegrityError:
             messages.error(request, "A conflicting agreement or state change prevented this action. Reload and review.")
         else:
-            messages.success(request, "Agreement updated.")
+            if action == "send":
+                messages.success(request, "Agreement sent. The tenant can now review it in My Agreements.")
+            else:
+                messages.success(request, "Agreement updated.")
     return redirect(detail_name(role), pk=pk)
 
 

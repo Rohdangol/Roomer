@@ -44,7 +44,7 @@ class RentalFixtures:
         cls.listing.save()
 
     def submit(self, actor=None, **changes):
-        details = dict(preferred_move_in=timezone.localdate(), total_occupancy=2, message="I would like to rent this room.")
+        details = dict(preferred_move_in=timezone.localdate(), total_occupancy=1, message="I would like to rent this room.")
         details.update(changes)
         return submit_request(actor or self.tenant, self.listing.pk, **details)
 
@@ -128,7 +128,7 @@ class RequestWorkflowTests(RentalFixtures, TestCase):
 
     def test_rejection_allows_new_application_and_accept_rechecks_listing(self):
         application = self.submit()
-        decide_request(self.owner, application.pk, "reject")
+        decide_request(self.owner, application.pk, "reject", reason="Move-in date unsuitable")
         replacement = self.submit()
         RoomListing.objects.filter(pk=self.listing.pk).update(listing_status="inactive")
         with self.assertRaises(ValidationError):

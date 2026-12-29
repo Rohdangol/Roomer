@@ -5,7 +5,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import CharField, Q, Value
+from django.db.models import CharField, F, Q, Value
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -35,7 +36,8 @@ def identity_model(request, role):
 def submissions(request):
     require_staff(request.user)
     allowed = [(role, model) for role, model in IDENTITY_MODELS.items() if can_view(request, model)]
-    if not allowed:
+    can_review_roommates = request.user.has_perm("rentals.add_roommatereview")
+    if not allowed and not can_review_roommates:
         raise PermissionDenied("Identity submission permission is required.")
     parameters = request.GET.copy()
     parameters.setdefault("status", "all")
@@ -44,23 +46,37 @@ def submissions(request):
     records = []
     if form.is_valid():
         queries = []
+        status, query = form.cleaned_data["status"], form.cleaned_data["q"]
         for role, model in allowed:
             if form.cleaned_data["role"] not in ("", "all", role):
                 continue
             rows = model.objects.all()
-            status, query = form.cleaned_data["status"], form.cleaned_data["q"]
             if status and status != "all":
                 rows = rows.filter(status=status)
             if query:
                 rows = rows.filter(Q(user__full_name__icontains=query) | Q(user__email__icontains=query))
-            queries.append(rows.order_by().annotate(applicant_role=Value(role, output_field=CharField()))
-                .values("pk", "user__full_name", "user__email", "submitted_at", "status", "applicant_role"))
+            queries.append(rows.order_by().values("pk", "submitted_at", "status",
+                name=F("user__full_name"), email=F("user__email"), applicant_role=Value(role)))
+        if can_review_roommates and form.cleaned_data["role"] in ("", "all", "roommate"):
+            from rentals.roommate_views import reviewable
+            # A closed request can retain an unreviewed ID, but it is no longer actionable.
+            rows = reviewable(request.user).filter(Q(application__status="pending") | Q(review__isnull=False))
+            rows = rows.annotate(status=Coalesce("review__decision", Value("pending"), output_field=CharField()))
+            if status and status != "all":
+                rows = rows.filter(status=status)
+            if query:
+                rows = rows.filter(full_name__icontains=query)
+            queries.append(rows.order_by().values("pk", "submitted_at", "status",
+                name=F("full_name"), email=Value(""), applicant_role=Value("roommate")))
         if queries:
             records = queries[0].union(*queries[1:]) if len(queries) > 1 else queries[0]
             records = records.order_by("-submitted_at", "-pk", "applicant_role")
     page = Paginator(records, 6).get_page(request.GET.get("page"))
     for row in page:
-        row["review_url"] = reverse("accounts:admin_verification_review", args=[row["applicant_role"], row["pk"]])
+        if row["applicant_role"] == "roommate":
+            row["review_url"] = reverse("accounts:roommate_review", args=[row["pk"]])
+        else:
+            row["review_url"] = reverse("accounts:admin_verification_review", args=[row["applicant_role"], row["pk"]])
         row["status_label"] = dict(OwnerVerification.Status.choices).get(row["status"], "Unavailable")
     parameters.pop("page", None)
     return render(request, "custom_admin/verifications.html", {"form": form, "page_obj": page,

@@ -1,17 +1,33 @@
 <h2>{{ revision.title }}</h2>
-<p>{{ revision.location_display }} ? Rs {{ revision.monthly_rent }}/month</p>
+<p>{{ revision.location_display }} &middot; Rs {{ revision.monthly_rent }}/month</p>
 <p>Available from {{ revision.available_from }}. Maximum occupancy: {{ revision.maximum_occupants }}.</p>
-<form class="rental-form request-submission-form" method="post" action="{% url 'accounts:request_create' listing.pk %}">
+<form enctype="multipart/form-data" class="rental-form request-submission-form" method="post" action="{% url 'accounts:request_create' listing.pk %}">
     {% csrf_token %}{{ form.non_field_errors }}
     {% for field in form %}
         <div class="rental-field">
             {% if field.name == 'confirm' %}
-                <label class="request-confirmation" for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }}</span></label>
+                <label class="request-confirmation" for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }} *</span></label>
             {% else %}
-                {{ field.label_tag }}{{ field }}
+                <label for="{{ field.id_for_label }}">{{ field.label }} *</label>{{ field }}
             {% endif %}
             {{ field.errors }}
         </div>
+        {% if field.name == 'sharing' %}
+        <p>You remain responsible for the agreement. Roommates are permitted occupants only.</p>
+        <noscript>Enable JavaScript to add roommates to this request.</noscript>
+        <fieldset data-roommates aria-labelledby="roommate-heading" data-limit="{{ mates.max_num }}" {% if not sharing %}hidden disabled{% endif %}>
+            <h3 id="roommate-heading">Roommate details</h3>
+            <p>Upload both sides of each ID as JPG or PNG, up to 5 MB each. Only Admin reviewers can open them.</p>
+            {% if sharing %}<p>Select both ID images again before sending.</p>{% endif %}
+            {% for hidden in mates.management_form.hidden_fields %}{{ hidden }}{% endfor %}
+            {{ mates.non_form_errors }}
+            <div data-people>{% for person in mates %}{% include 'accounts/_roommate_fields.html' %}{% endfor %}</div>
+            <template>{% include 'accounts/_roommate_fields.html' with person=mates.empty_form %}</template>
+            {% if mates.max_num > 1 %}<p><button type="button" data-add {% if mates.total_form_count >= mates.max_num %}hidden{% endif %}>Add Roommate</button>
+            <button type="button" data-remove {% if mates.total_form_count <= 1 %}hidden{% endif %}>Remove last roommate</button></p>{% endif %}
+            {% include 'accounts/_roommate_permission.html' %}
+        </fieldset>
+        {% endif %}
     {% endfor %}
     <div class="request-form-actions"><button type="submit">Send Request</button><a href="{% url 'accounts:room_details' listing.pk %}" data-request-cancel>Cancel</a></div>
 </form>

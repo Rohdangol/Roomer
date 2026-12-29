@@ -7,7 +7,6 @@ from accounts.listing_geocoding import lookup_text_location
 from django.core.exceptions import PermissionDenied
 from django.core import signing
 
-from listings.services import tenant_readable_listings
 from listings.distance import within_radius
 
 
@@ -61,21 +60,19 @@ def recommendation_candidates(tenant, boundary=None):
         raise PermissionDenied("An active Tenant account is required.")
     from accounts.room_search import search_rooms
 
-    return search_rooms(boundary or {}, tenant=tenant).filter(
-        pk__in=tenant_readable_listings(tenant).values("pk"),
-    )
+    return search_rooms(boundary or {}, tenant=tenant)
 
 
 def recommend_rooms(tenant, preference=None, limit=3, filters=None):
     boundary = {}
     if filters is not None:
-        # Only map coordinates/radius constrain the pool; all other search values
+        # Roommate permission and map coordinates/radius constrain the pool; all other search values
         # influence ranking; Find Rooms keeps an independent unfiltered catalogue.
-        boundary = {name: filters.get(name) for name in ("latitude", "longitude", "radius")}
+        boundary = {name: filters.get(name) for name in ("latitude", "longitude", "radius", "roommates_allowed")}
         preference, preferred = preferences_from_filters(filters)
         location = preference.preferred_location
         if not (location or preference.maximum_budget is not None or preference.preferred_room_type
-                or preference.preferred_furnishing or preferred or boundary.get("latitude") is not None):
+                or preference.preferred_furnishing or preferred or boundary.get("roommates_allowed") or boundary.get("latitude") is not None):
             return []
     elif preference is None:
         return []

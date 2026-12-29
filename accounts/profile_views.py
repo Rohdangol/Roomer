@@ -23,7 +23,7 @@ def tenant_profile(request):
     preference = TenantPreference.objects.filter(tenant=request.user).prefetch_related("amenity_links__amenity").first()
     instance = preference or TenantPreference(tenant=request.user)
     action = request.POST.get("action") if request.method == "POST" else None
-    information_form = PersonalInformationForm(request.POST if request.method == "POST" and action != "preferences" else None, instance=request.user)
+    information_form = PersonalInformationForm(request.POST if action == "information" else None, instance=request.user)
     picture_form = ProfilePictureForm(request.POST if action == "picture" else None, request.FILES if action == "picture" else None, instance=request.user)
     preference_form = TextOnlyPreferenceForm(request.POST if action == "preferences" else None, instance=instance)
     from .models import TenantIdentityAttempt

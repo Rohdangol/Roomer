@@ -50,7 +50,16 @@ def dashboard(request):
             pending.append({"user": submission.user, "role": role, "submitted_at": submission.submitted_at,
                 "pk": submission.pk, "kind": model_name,
                 "url": reverse("accounts:admin_verification_review", args=[role.lower(), submission.pk])})
-    # Merge the two real submission types with deterministic ordering across tied dates.
+    if request.user.has_perm("rentals.add_roommatereview"):
+        from rentals.roommate_views import reviewable
+        allowed_identity_types += 1
+        roommates = reviewable(request.user).filter(application__status="pending", review__isnull=True)
+        pending_count += roommates.count()
+        for person in roommates.order_by("-submitted_at", "-pk")[:2]:
+            pending.append({"name": person.full_name, "request_id": person.application_id,
+                "role": "Roommate", "submitted_at": person.submitted_at, "pk": person.pk,
+                "kind": "roommate", "url": reverse("accounts:roommate_review", args=[person.pk])})
+    # Show the newest permitted submissions across all three identity types.
     pending.sort(key=lambda item: (item["submitted_at"], item["kind"], item["pk"]), reverse=True)
     listings = []
     if can_listings and can_revisions:
@@ -64,7 +73,7 @@ def dashboard(request):
         "recent_agreements": RentalAgreement.objects.select_related("current_terms").order_by("-created_at", "-pk")[:3] if request.user.has_perm("rentals.view_rentalagreement") else [],
         "total_users": User.objects.count() if can_users else None,
         "active_listings": published_listings().count() if can_listings else None,
-        "pending_count": pending_count if allowed_identity_types == 2 else None,
+        "pending_count": pending_count if allowed_identity_types else None,
         "pending_submissions": pending[:2], "review_links": review_links,
         "can_review": bool(allowed_identity_types), "can_users": can_users,
         "can_listings": can_listings, "can_listing_details": can_listings and can_revisions,

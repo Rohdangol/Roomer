@@ -1,7 +1,11 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
+
+from accounts.models import OwnerVerification
+from accounts.storage import PrivateDocumentStorage, roommate_document_path, validate_tenant_identity_document
 
 
 class RentalRequest(models.Model):
@@ -17,6 +21,9 @@ class RentalRequest(models.Model):
     preferred_move_in = models.DateField()
     total_occupancy = models.PositiveSmallIntegerField()
     message = models.TextField()
+    rejection_reason = models.TextField(blank=True)
+    roommate_consent = models.BooleanField(default=False)
+
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
     requested_at = models.DateTimeField(auto_now_add=True)
     responded_at = models.DateTimeField(null=True, blank=True)
@@ -31,6 +38,9 @@ class RentalRequest(models.Model):
             models.CheckConstraint(condition=~Q(message=""), name="request_message_required"),
         ]
         indexes = [models.Index(fields=["listing", "status", "requested_at"]), models.Index(fields=["tenant", "status", "requested_at"])]
+
+    def current_roommates(self):
+        return self.roommates.filter(replacement__isnull=True).select_related("review").order_by("pk")
 
     def clean(self):
         self.message = self.message.strip()
@@ -105,6 +115,7 @@ class AgreementTerms(models.Model):
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
     additional_terms = models.TextField(blank=True)
+    permitted_occupants = models.JSONField(default=list, blank=True)
     listing_snapshot = models.JSONField()
     tenant_snapshot = models.JSONField()
     owner_snapshot = models.JSONField()
@@ -126,14 +137,12 @@ class AgreementTerms(models.Model):
             models.CheckConstraint(condition=Q(end_date__isnull=True, sent_at__isnull=True) | Q(end_date__gt=models.F("start_date")), name="agreement_valid_dates"),
             models.CheckConstraint(condition=Q(tenant_accepted_at__isnull=True) | Q(sent_at__isnull=False), name="agreement_confirmation_after_send"),
             models.CheckConstraint(condition=Q(owner_accepted_at__isnull=True) | Q(sent_at__isnull=False), name="agreement_owner_consent_after_send"),
-            models.CheckConstraint(condition=Q(sent_at__isnull=True) | Q(payment_due_day__isnull=False, end_date__isnull=False) & ~Q(additional_terms=""), name="agreement_sent_terms_complete"),
+            models.CheckConstraint(condition=Q(sent_at__isnull=True) | Q(payment_due_day__isnull=False, end_date__isnull=False), name="agreement_sent_terms_complete"),
             models.CheckConstraint(condition=Q(approved_at__isnull=True, approved_by__isnull=True) | Q(approved_at__isnull=False, approved_by__isnull=False, owner_accepted_at__isnull=False, tenant_accepted_at__isnull=False, sent_at__isnull=False), name="agreement_approval_requires_consent"),
         ]
 
     def clean(self):
         self.additional_terms = self.additional_terms.strip()
-        if self.sent_at and not self.additional_terms:
-            raise ValidationError({"additional_terms": "Enter the agreed terms before sending."})
         if self.listing_revision_id and self.agreement_id and (
             self.listing_revision.listing_id != self.agreement.listing_id or self.listing_revision.approval_status != "approved"):
             raise ValidationError("Agreement content must come from an approved revision of this listing.")
@@ -166,4 +175,45 @@ class AgreementReview(models.Model):
     def save(self, *args, **kwargs):
         if self.pk:
             raise ValidationError("Agreement reviews are immutable history.")
+        super().save(*args, **kwargs)
+
+
+class RoommateSubmission(models.Model):
+    application = models.ForeignKey(RentalRequest, on_delete=models.PROTECT, related_name="roommates")
+    # Each rejected version can be replaced once. The old files and review stay intact.
+    previous = models.OneToOneField("self", null=True, blank=True, on_delete=models.PROTECT, related_name="replacement")
+    full_name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=20, validators=[RegexValidator(r"^\+?[0-9]{7,15}$", "Enter 7-15 digits, optionally starting with +.")])
+    relationship = models.CharField(max_length=80)
+    document_type = models.CharField(max_length=20, choices=OwnerVerification.DocumentType.choices)
+    document_number = models.CharField(max_length=100)
+    issued_date = models.DateField()
+    front_document = models.FileField(storage=PrivateDocumentStorage(), upload_to=roommate_document_path, validators=[validate_tenant_identity_document])
+    back_document = models.FileField(storage=PrivateDocumentStorage(), upload_to=roommate_document_path, validators=[validate_tenant_identity_document])
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def status(self):
+        return self.review.decision if hasattr(self, "review") else "pending"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Submitted roommate details are locked.")
+        super().save(*args, **kwargs)
+
+
+class RoommateReview(models.Model):
+    submission = models.OneToOneField(RoommateSubmission, on_delete=models.PROTECT, related_name="review")
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    decision = models.CharField(max_length=10)
+    reason = models.TextField(blank=True)
+    reviewed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(decision="approved", reason="") |
+            Q(decision="rejected") & ~Q(reason=""), name="roommate_review_valid")]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Roommate reviews are immutable.")
         super().save(*args, **kwargs)

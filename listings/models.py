@@ -84,6 +84,7 @@ class ListingRevision(models.Model):
     monthly_rent = models.DecimalField(max_digits=12, decimal_places=2)
     security_deposit = models.DecimalField(max_digits=12, decimal_places=2)
     available_from = models.DateField()
+    roommates_allowed = models.BooleanField(default=False)
     maximum_occupants = models.PositiveSmallIntegerField()
     floor = models.CharField(max_length=50, blank=True)
     bathroom_details = models.CharField(max_length=255, blank=True)
@@ -112,6 +113,8 @@ class ListingRevision(models.Model):
             models.CheckConstraint(condition=Q(version__gte=1), name="revision_positive_version"),
             models.CheckConstraint(condition=Q(monthly_rent__gt=0), name="revision_positive_rent"),
             models.CheckConstraint(condition=Q(security_deposit__gte=0), name="revision_nonnegative_deposit"),
+            models.CheckConstraint(condition=Q(roommates_allowed=False) | Q(maximum_occupants__gte=2),
+                name="revision_roommate_capacity", violation_error_message="Allowing roommates requires space for at least two people."),
             models.CheckConstraint(condition=Q(maximum_occupants__gte=1), name="revision_positive_capacity"),
             models.CheckConstraint(condition=Q(latitude__gte=-90, latitude__lte=90, longitude__gte=-180, longitude__lte=180), name="revision_valid_coordinates"),
             models.CheckConstraint(condition=Q(room_type__in=RoomType.values, furnishing__in=Furnishing.values), name="revision_valid_choices"),

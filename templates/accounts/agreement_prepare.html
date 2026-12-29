@@ -9,6 +9,7 @@
 <a class="request-back" href="{% url 'accounts:owner_request_details' application.pk %}">Back to Request</a>
 <h1>Prepare Rental Agreement</h1><h2>{{ application.listing_revision.title }}</h2>
 <p>Tenant: {{ application.tenant.full_name|default:'Name not provided' }} · Total occupancy: {{ application.total_occupancy }}</p>
+{% include 'accounts/_occupants.html' with terms=application.agreement.current_terms %}
 <p>Saving revised terms requires a new send and fresh Tenant confirmation. Payment due day is informational only. End date is inclusive; both parties must consent again to revised terms.</p>
 <form class="rental-form" method="post" action="{% url 'accounts:owner_agreement_prepare' application.pk %}">
 {% csrf_token %}<input type="hidden" name="terms_id" value="{{ expected_terms_id }}">{{ form.non_field_errors }}

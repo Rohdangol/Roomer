@@ -1,0 +1,5 @@
+<fieldset class="roommate-fields">
+    <h4>Roommate</h4>
+    {{ person.non_field_errors }}
+    {% for item in person %}<div class="rental-field"><label for="{{ item.id_for_label }}">{{ item.label }} *</label>{{ item }}{{ item.errors }}</div>{% endfor %}
+</fieldset>

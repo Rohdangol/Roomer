@@ -1,0 +1,34 @@
+{% extends 'custom_admin/base.html' %}
+{% block admin_title %}Roommate IDs | Roomer Admin{% endblock %}
+{% block body_class %}roomer-public admin-dashboard-page{% endblock %}
+{% block css_scope %}roomer-core css-admin-dashboard css-admin-users css-admin-verifications css-owner-listings css-rental-workflows-5{% endblock %}
+{% block content %}
+<section class="admin-container admin-users-content">
+<h1>Roommate IDs</h1>
+<nav class="owner-filters"><a href="{% url 'accounts:admin_verifications' %}?status=pending">Pending review</a>
+<a href="{% url 'accounts:roommate_queue' %}?history=1">All submissions</a></nav>
+{% if person %}
+<article class="admin-verification">
+<h2>{{ person.full_name }} ({{ person.relationship }})</h2>
+<p>Request #{{ person.application_id }} &middot; {{ person.application.get_status_display }} &middot; {{ person.phone }}</p>
+<p>{{ person.get_document_type_display }} {{ person.document_number }} &middot; Issued {{ person.issued_date }} AD</p>
+<p>Submitted {{ person.submitted_at }} &middot; {{ person.status }}</p>
+{% if person.previous_id %}<a href="{% url 'accounts:roommate_review' person.previous_id %}">Previous submission</a>{% endif %}
+<div class="verification-documents">
+    <article><h3>Front</h3><img src="{% url 'accounts:roommate_document' person.pk 'front' %}?preview=1" alt="Front of roommate ID"></article>
+    <article><h3>Back</h3><img src="{% url 'accounts:roommate_document' person.pk 'back' %}?preview=1" alt="Back of roommate ID"></article>
+</div>
+{% if person.review %}<p>{{ person.review.reviewer }} &middot; {{ person.review.reviewed_at }} &middot; {{ person.review.reason }}</p>
+{% elif person.application.status == 'pending' %}
+{% include 'custom_admin/_identity_decision.html' %}
+{% endif %}</article>
+{% else %}
+<div class="admin-verifications">
+{% for row in page %}<article class="admin-verification"><h2>{{ row.full_name }}</h2>
+<p>Request #{{ row.application_id }} &middot; {{ row.submitted_at }} &middot; ID {{ row.status }}</p>
+<a class="admin-pill" href="{% url 'accounts:roommate_review' row.pk %}">Review submission</a></article>
+{% empty %}<p>No submissions here.</p>{% endfor %}</div>
+{% if page.has_previous %}<a href="?history={{ history|yesno:'1,0' }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+{% if page.has_next %}<a href="?history={{ history|yesno:'1,0' }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+{% endif %}</section>
+{% endblock %}

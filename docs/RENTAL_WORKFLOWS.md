@@ -6,22 +6,53 @@ user-authorized. No applied migration is rewritten.
 
 ## Requests and reservation
 
-Active tenants submit required move-in date, total occupancy (including the
-tenant), message and confirmation. Existing availability, capacity, duplicate,
+Active tenants submit a required move-in date, message and confirmation.
+The server counts the tenant plus one per declared roommate. An approved
+listing revision must allow roommates and have space for the entire group.
+When sharing, the tenant confirms permission to submit everyone's details
+and both ID images. Only the main tenant is an agreement party. Existing availability, capacity, duplicate,
 identity-approved owner and Nepal-date checks remain in submit_request.
 Pending requests alone may be cancelled by their tenant or rejected/accepted by
-the verified owner. Reapplication after rejection/cancellation creates a record.
+the verified owner. Owner rejection requires a reason. Reapplication after rejection/cancellation creates a record.
 
 `decide_request(owner, request_id, "accept")` locks listing then request. In the
 same transaction it accepts, reserves and calls `create_draft_locked` to create
-one agreement/draft version. Retry returns the same agreement. Another accepted
+one agreement/draft version. Retry returns the same agreement. Completed rentals
+no longer block acceptance for another tenant. Another unresolved accepted
 request or binding agreement blocks a competing reservation; existing legacy
 accepted-request conflicts require explicit resolution, never automatic rejection.
 The acceptance endpoint redirects to Owner Agreement Details.
 
+### Roommate review
+
+A request is pending immediately. The owner sees names, relationships, phones
+and review states. Only active staff with rentals.add_roommatereview may open
+the ID files or review submissions in Admin > Pending Verifications or the shared Identity
+Verifications list. The Roommate role filter narrows the list. Both ID sides
+load inline on the authorized review page. A participant cannot review their own request. Admin records one decision
+per submission and must explain rejection. The tenant sees the reason in My
+Requests and may correct that rejected submission only while pending. Both
+images and permission are required again. The new submission starts pending.
+Closed requests leave the queue and remain in history.
+
+Review and correction lock the request. Acceptance locks listing then request
+and checks current availability, capacity, roommate permission and all current
+reviews before the draft transaction can commit. Failed checks roll back the
+decision and reservation together. Request decisions notify the other party,
+ID decisions notify the tenant and final ID approval alerts the owner.
+
+The first draft copies approved names and relationships only. Each revision
+inherits this list and requires fresh consent under the normal workflow.
+No occupant edits are accepted during drafting or tenancy. Existing requests
+with only a total retain that count and capacity checks without invented
+identities, consent or reviews. Existing agreements retain their terms.
+
 Draft snapshots preserve requested room/revision, parties, occupancy, move-in,
-rent/deposit and supported house rules. Payment due day, end date and additional
-terms are left missing; no legal clauses or assumed end dates are generated.
+rent/deposit and supported house rules. Payment due day and end date are required before sending.
+Additional terms are optional from rentals.0004 onward. Use Complete Draft
+to enter the dates and payment details and save. Confirm
+& Send becomes available once the terms pass validation. Sending records
+owner consent and makes that version available in Tenant > My Agreements.
 
 ## Versioned party consent and Admin approval
 
@@ -36,7 +67,8 @@ Saving an editable draft also creates a new immutable version.
 - Only the verified owner may prepare permitted terms in a current draft or
   returned agreement. Parties, room and occupancy are not posted/editable fields.
 - `prepare_agreement` requires current terms ID, positive rent, nonnegative
-  deposit, due day 1?28, future/today start, end after start and entered terms.
+  deposit, due day 1?28, start no earlier than today or the reserved availability date,
+  and end after start. Older terms fall back to their approved revision date.
 - `send_agreement` requires the current draft and complete terms. The HTTP view
   MUST validate AgreementActionForm's explicit consent checkbox first. It records
   sent_at and owner_accepted_at against exactly this version.

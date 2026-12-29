@@ -1,0 +1,5 @@
+{% if review_agreement %}
+<div class="tenant-agreement-link">
+    <a class="send-request" href="{% url 'accounts:agreement_details' review_agreement.pk %}">Review Agreement</a>
+</div>
+{% endif %}

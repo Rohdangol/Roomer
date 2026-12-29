@@ -1,5 +1,12 @@
 # Roomer shared workflows
 
+**Current roommate workflow** (supersedes older occupancy and deferred
+roommate proposals below). See [Roommate review](RENTAL_WORKFLOWS.md#roommate-review).
+Owners opt in through listing approval. Find Rooms can restrict both the
+catalogue and recommendation candidates to these listings without changing
+match weights. New requests derive occupancy from declarations. Admin verifies
+each ID and the owner decides the whole request.
+
 **Rental implementation update:** the later authorized request/agreement rules,
 implemented services, statuses, permissions and scheduler setup are documented in
 [RENTAL_WORKFLOWS.md](RENTAL_WORKFLOWS.md). That document supersedes the deferred

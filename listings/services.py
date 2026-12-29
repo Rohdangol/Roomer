@@ -13,16 +13,21 @@ from .storage import validate_photo
 DRAFT_FIELDS = (
     "title", "description", "city", "locality", "address", "latitude", "longitude",
     "room_type", "furnishing", "monthly_rent", "security_deposit", "available_from",
-    "maximum_occupants", "floor", "bathroom_details", "cooking_allowed", "visitors_allowed",
+    "maximum_occupants", "roommates_allowed", "floor", "bathroom_details", "cooking_allowed", "visitors_allowed",
     "smoking_allowed", "pets_allowed", "quiet_hours_start", "quiet_hours_end", "additional_rules",
 )
 
 
-def published_listings():
+def approved_listings():
+    # Discovery, photos, bookmarks and requests must agree on publication and owner eligibility.
     return RoomListing.objects.filter(
-        listing_status="available", archived_at__isnull=True, owner__is_active=True,
-        published_revision__approval_status="approved",
+        archived_at__isnull=True, owner__is_active=True, owner__is_staff=False, owner__role="owner",
+        owner__owner_verification__status="approved", published_revision__approval_status="approved",
     ).select_related("owner", "published_revision")
+
+
+def published_listings():
+    return approved_listings().filter(listing_status="available")
 
 
 def tenant_readable_listings(actor):
@@ -31,11 +36,7 @@ def tenant_readable_listings(actor):
         raise PermissionDenied("An active Tenant account is required.")
     # Reservation/occupancy is not moderation. Archives, suspension and unpublished
     # revisions still block current listing content, including its photo endpoint.
-    return RoomListing.objects.filter(
-        listing_status__in=["available", "reserved", "occupied"], archived_at__isnull=True,
-        owner__is_active=True, owner__is_staff=False, owner__role="owner",
-        owner__owner_verification__status="approved", published_revision__approval_status="approved",
-    ).select_related("owner", "published_revision")
+    return approved_listings().filter(listing_status__in=["available", "reserved", "occupied"])
 
 
 def require_owner(actor, listing=None):

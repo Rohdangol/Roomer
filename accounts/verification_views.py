@@ -55,6 +55,11 @@ def tenant_identity_document(request, pk, side):
     can_review = request.user.is_active and request.user.is_staff and (request.user.has_perm("accounts.view_tenantidentityattempt") or request.user.has_perm("accounts.change_tenantidentityattempt"))
     if attempt.user_id != request.user.pk and not can_review:
         raise Http404
+    return identity_file_response(request, attempt, side)
+
+
+def identity_file_response(request, attempt, side):
+    # Callers must authorize the specific submission before opening either side.
     if side not in ("front", "back"):
         raise Http404
     document = getattr(attempt, f"{side}_document")

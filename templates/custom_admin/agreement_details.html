@@ -28,12 +28,12 @@
             {% block agreement_house_rules %}{% include 'accounts/_agreement_rules.html' %}{% endblock %}
         </section>
         <section aria-labelledby="agreement-additional-title"><h2 id="agreement-additional-title">Additional Terms &amp; Conditions</h2>
-            {% block agreement_additional_terms %}<div class="rental-message">{{ terms.additional_terms }}</div>{% endblock %}
+            {% block agreement_additional_terms %}<div class="rental-message">{{ terms.additional_terms|default:'No additional terms.' }}</div>{% endblock %}
         </section>
     </div>
     <section class="agreement-detail-section" aria-labelledby="agreement-confirmation-title"><h2 id="agreement-confirmation-title">Agreement Confirmation</h2>
         {% block agreement_confirmation %}{% include 'accounts/_agreement_confirmations.html' %}{% endblock %}
     </section>
-    {% block agreement_finalization %}<section class="agreement-review-section" aria-labelledby="finalization-title"><h2 id="finalization-title">Approval Review</h2><p>Owner consent: {{ terms.owner_accepted_at|default:'Not confirmed' }}.</p>{% include 'accounts/_agreement_actions.html' %}</section>{% endblock %}
+    {% block agreement_finalization %}<section class="agreement-review-section" aria-labelledby="finalization-title"><h2 id="finalization-title">Approval Review</h2>{% include 'accounts/_agreement_actions.html' %}</section>{% endblock %}
 </div>
 {% endblock %}

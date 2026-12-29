@@ -27,7 +27,7 @@
         if (content.querySelector("form")) { focusContent(); return; }
         if (loading) return;
         loading = true;
-        status.textContent = "Loading request form?";
+        status.textContent = "Loading request form...";
         try {
             const response = await fetch(trigger.href, {headers: {"X-Requested-With": "XMLHttpRequest"}});
             if (!response.ok || response.redirected) throw new Error("unavailable");
@@ -54,7 +54,7 @@
         const button = form.querySelector("button[type=submit]");
         button.disabled = true;
         form.setAttribute("aria-busy", "true");
-        status.textContent = "Sending request?";
+        status.textContent = "Sending request...";
         try {
             // FormData includes Django's CSRF token; the existing service owns all checks.
             const response = await fetch(form.action, {method: "POST", body: new FormData(form), headers: {"X-Requested-With": "XMLHttpRequest"}});
@@ -72,3 +72,29 @@
         }
     });
 })();
+
+// Delegation also handles modal content replaced after server validation.
+document.addEventListener("change", event => {
+    if (!event.target.matches(".request-submission-form [name=sharing]")) return;
+    const section = event.target.form.querySelector("[data-roommates]");
+    section.hidden = section.disabled = event.target.value !== "yes";
+});
+document.addEventListener("click", event => {
+    const button = event.target.closest("[data-add], [data-remove]");
+    const section = button?.closest("[data-roommates]");
+    if (!section) return;
+    const people = section.querySelector("[data-people]");
+    const total = section.querySelector("[name=mates-TOTAL_FORMS]");
+    const max = Number(section.dataset.limit);
+    const count = people.childElementCount;
+    if (button.hasAttribute("data-add") && count < max) {
+        const html = section.querySelector("template").innerHTML.replaceAll("__prefix__", count);
+        people.insertAdjacentHTML("beforeend", html);
+        people.lastElementChild.querySelector("input").focus();
+    } else if (button.hasAttribute("data-remove") && count > 1) {
+        people.lastElementChild.remove();
+    }
+    total.value = people.childElementCount;
+    section.querySelector("[data-add]").hidden = people.childElementCount >= max;
+    section.querySelector("[data-remove]").hidden = people.childElementCount <= 1;
+});

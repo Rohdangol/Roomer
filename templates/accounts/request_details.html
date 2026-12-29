@@ -40,6 +40,24 @@
             <div class="request-owner-summary"><img class="request-owner-avatar" src="{% static 'accounts/images/profile.png' %}" width="104" height="104" alt=""><div><h2>{{ application.listing.owner.full_name|default:'Room Owner' }}</h2><p>Room Owner</p><p>{{ application.listing.owner.phone_number|default:'Phone number not provided' }}</p><p class="request-owner-member">Member Since {{ application.listing.owner.date_joined|date:'Y' }}</p></div>{% if owner_verified %}<span class="request-owner-badge">{% include 'core/_verified_icon.html' %}Verified</span>{% endif %}</div>
         </section>{% endblock %}
     </div>
+    {% if application.rejection_reason %}<h2>Rejection reason</h2><p>{{ application.rejection_reason }}</p>{% endif %}
+    {% if roommates %}
+    <section><h2>Roommates</h2>
+        {% for person in roommates %}
+        <h3>{{ person.full_name }} ({{ person.relationship }})</h3>
+        <p>{{ person.phone }} &middot; ID {{ person.status }}</p>
+        {% if not owner_view %}
+            <p>{{ person.get_document_type_display }} ending in {{ person.document_number|slice:"-4:" }} &middot; Issued {{ person.issued_date }} AD</p>
+            {% if person.status == 'rejected' %}
+                <p>{{ person.review.reason }}</p>
+                {% if application.status == 'pending' %}<a href="{% url 'accounts:roommate_correct' person.pk %}">Correct and resubmit ID</a>{% endif %}
+            {% endif %}
+        {% endif %}
+        {% endfor %}
+        {% if waiting and application.status == 'pending' %}<p>All roommate IDs need Admin approval before the owner can accept.</p>{% endif %}
+    </section>
+    {% endif %}
     {% include 'accounts/_rental_request_actions.html' %}
+    {% include 'accounts/_review_agreement_link.html' %}
 </div>
 {% endblock %}

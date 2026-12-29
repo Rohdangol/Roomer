@@ -14,7 +14,7 @@ from .profile_forms import TextOnlyPreferenceForm
 from .preference_onboarding import complete_preference, preference_search_url
 
 from listings.models import RoomImage
-from listings.services import published_listings, tenant_readable_listings
+from listings.services import tenant_readable_listings
 from .models import OwnerVerification, User
 from .room_search import RoomSearchForm, search_rooms
 from .neighbourhoods import available_neighbourhoods
@@ -136,28 +136,23 @@ def find_rooms(request):
                 return redirect(preference_search_url(preference))
     if not parameters.get("radius"):
         parameters["radius"] = "2"
-    # Only recommendations consume the selected search values and radius.
+    # Ranking requires a selected point. The roommate filter also works without one.
     location_context = {"location_choices": [], "location_lookup_message": ""}
     if RoomSearchForm(parameters).is_valid():
         location_context = resolve_search_location(parameters)
     form = RoomSearchForm(parameters)
-    form.is_valid()
     valid_filters = form.is_valid() and not location_context.get("location_required")
-    # The independent catalogue always uses empty filters, with the same public
-    # visibility checks and saved-state/photo loading as other Tenant cards.
-    rooms = search_rooms({}, tenant=request.user).filter(
-        pk__in=tenant_readable_listings(request.user).values("pk"),
-    )
-    recommendations = recommend_rooms(request.user, limit=6, filters=form.cleaned_data) if valid_filters else []
+    show_recommendations = valid_filters and form.cleaned_data.get("latitude") is not None
+    # Roommate permission is a hard requirement even without a map point.
+    rooms = search_rooms({"roommates_allowed": form.cleaned_data.get("roommates_allowed")}, tenant=request.user)
+    recommendations = recommend_rooms(request.user, limit=6, filters=form.cleaned_data) if show_recommendations else []
     page = Paginator(rooms, 4).get_page(request.GET.get("page"))
     parameters.pop("page", None)
     parameters.pop("csrfmiddlewaretoken", None)
     return render(request, "accounts/find_rooms.html", {
         "page_title": "Find Rooms", "form": form, "page_obj": page,
         "recommended_rooms": recommendations,
-        "show_recommendations": valid_filters and (
-            form.cleaned_data.get("max_budget") is not None or form.cleaned_data.get("latitude") is not None
-            or any(form.cleaned_data.get(name) for name in ("q", "area", "city", "room_type", "furnishing", "amenities"))),
+        "show_recommendations": show_recommendations,
         "page_numbers": page.paginator.get_elided_page_range(page.number),
         "pagination_query": parameters.urlencode(),
         "setup_location": setup_location, "setup_error": setup_error,
@@ -175,6 +170,11 @@ def room_details(request, pk):
     readable = tenant_readable_listings(request.user).annotate(
         is_saved=Exists(SavedRoom.objects.filter(tenant=request.user, listing_id=OuterRef("pk"))))
     listing = get_object_or_404(readable, pk=pk)
+    from rentals.agreement_services import tenant_review_agreements
+    application = request.user.rental_requests.filter(listing=listing, status__in=["pending", "accepted"]).first()
+    review_agreement = None
+    if application and application.status == "accepted":
+        review_agreement = tenant_review_agreements(request.user).filter(rental_request=application).first()
     revision = listing.published_revision
     preference_match = room_preference_match(request.user, revision, request.GET)
     point = None
@@ -192,5 +192,7 @@ def room_details(request, pk):
         "owner_verified": OwnerVerification.objects.filter(user_id=listing.owner_id, status="approved").exists(),
         "location_point": point, "similar_rooms": similar, "nearby_query": nearby_query,
         "search_query": preference_match.get("search_query", ""),
-        "can_request_room": published_listings().filter(pk=listing.pk).exists(),
+        "review_agreement": review_agreement,
+        "existing_request": application,
+        "can_request_room": listing.listing_status == "available" and not application,
     })

@@ -1,11 +1,14 @@
 {% if application.status == 'pending' %}
 <div class="request-decision-actions rental-actions">
 {% if owner_view %}
-<form method="post" data-owner-decision="reject" action="{% url 'accounts:owner_request_reject' application.pk %}">{% csrf_token %}<input type="hidden" name="confirm" value="1"><button type="submit">Reject Request</button></form>
-<form method="post" data-owner-decision="accept" action="{% url 'accounts:owner_request_accept' application.pk %}">{% csrf_token %}<input type="hidden" name="confirm" value="1"><button type="submit">Accept Request</button></form>
+<form id="owner-reject-request" method="post" data-owner-decision="reject" action="{% url 'accounts:owner_request_reject' application.pk %}">{% csrf_token %}<input type="hidden" name="confirm" value="1"><noscript><details><summary>Reject request</summary><label>Rejection reason * <input name="reason" required maxlength="5000"></label></details></noscript> <button type="submit">Reject Request</button></form>
+<form method="post" data-owner-decision="accept" action="{% url 'accounts:owner_request_accept' application.pk %}">{% csrf_token %}<input type="hidden" name="confirm" value="1"><button type="submit" {% if waiting %}disabled{% endif %}>Accept Request</button></form>
 <dialog class="request-cancel-dialog owner-decision-dialog" aria-labelledby="owner-decision-title" aria-describedby="owner-decision-description">
     <h2 id="owner-decision-title">Confirm request decision</h2>
     <p id="owner-decision-description"></p>
+    <label hidden data-reject-reason>Rejection reason *
+        <input form="owner-reject-request" name="reason" maxlength="5000" required disabled>
+    </label>
     <div class="request-cancel-options"><button type="button" data-decision-dismiss autofocus>No</button><button type="button" data-decision-confirm>Yes, Confirm</button></div>
 </dialog>
 {% else %}

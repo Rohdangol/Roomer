@@ -36,6 +36,12 @@ def scoped_agreements(actor):
     return RentalAgreement.objects.filter(tenant=actor, pk__in=AgreementTerms.objects.filter(sent_at__isnull=False).values("agreement_id"))
 
 
+def tenant_review_agreements(tenant):
+    # Retain access after consent and approval, including the last sent version
+    # while the Owner prepares a private replacement draft.
+    return scoped_agreements(tenant).filter(rental_request__status="accepted")
+
+
 def locked_agreement(actor, agreement_id):
     records = scoped_agreements(actor)
     listing_id = records.values_list("listing_id", flat=True).get(pk=agreement_id)
@@ -49,14 +55,27 @@ def party_snapshot(user):
     return {"full_name": user.full_name, "email": user.email, "phone_number": user.phone_number}
 
 
+def agreement_availability(terms):
+    from datetime import date
+    saved_date = terms.listing_snapshot.get("available_from")
+    return date.fromisoformat(saved_date) if saved_date else terms.listing_revision.available_from
+
+
 def snapshot_terms(agreement, revision, details):
     fields = ("title", "city", "locality", "address", "room_type", "furnishing", "maximum_occupants",
         "cooking_allowed", "visitors_allowed", "smoking_allowed", "pets_allowed", "additional_rules")
     snapshot = {name: getattr(revision, name) for name in fields}
-    snapshot.update(room_type_label=revision.get_room_type_display(), furnishing_label=revision.get_furnishing_display(),
+    # Preserve the availability floor at reservation even if the owner later republishes.
+    if agreement.current_terms_id:
+        available_from = agreement_availability(agreement.current_terms)
+    else:
+        available_from = max(revision.available_from, agreement.listing.published_revision.available_from)
+    snapshot.update(available_from=available_from.isoformat(), room_type_label=revision.get_room_type_display(), furnishing_label=revision.get_furnishing_display(),
         quiet_hours_start=str(revision.quiet_hours_start or ""), quiet_hours_end=str(revision.quiet_hours_end or ""))
     version = (agreement.versions.aggregate(last=Max("version"))["last"] or 0) + 1
-    terms = AgreementTerms(agreement=agreement, version=version, listing_revision=revision,
+    # Only the first draft reads declarations. Revisions inherit the same occupants.
+    occupants = agreement.current_terms.permitted_occupants if agreement.current_terms_id else verified_occupants(agreement)
+    terms = AgreementTerms(permitted_occupants=occupants, agreement=agreement, version=version, listing_revision=revision,
         total_occupancy=agreement.rental_request.total_occupancy, listing_snapshot=snapshot,
         tenant_snapshot=party_snapshot(agreement.tenant), owner_snapshot=party_snapshot(agreement.owner), **details)
     terms.full_clean()
@@ -66,6 +85,20 @@ def snapshot_terms(agreement, revision, details):
     return terms
 
 
+def verified_occupants(agreement):
+    application = agreement.rental_request
+    people = list(application.current_roommates())
+    # Historical requests recorded a total only. Never invent identities for them.
+    if not people and not application.roommate_consent:
+        return []
+    if not agreement.listing.published_revision.roommates_allowed or not application.listing_revision.roommates_allowed:
+        raise ValidationError("This listing no longer permits roommates.")
+    if not application.roommate_consent or len(people) + 1 != application.total_occupancy or any(
+            person.status != "approved" for person in people):
+        raise ValidationError("All declared roommates must be verified before acceptance.")
+    return [{"full_name": person.full_name, "relationship": person.relationship} for person in people]
+
+
 def create_draft_locked(actor, listing, application):
     """Caller holds listing/request locks inside an atomic acceptance/preparation."""
     existing = RentalAgreement.objects.filter(rental_request=application).first()
@@ -73,7 +106,9 @@ def create_draft_locked(actor, listing, application):
         return existing
     if RentalAgreement.objects.filter(listing=listing).exclude(status__in=["completed", "pending"]).exists():
         raise ValidationError("This room already has a reservation or rental agreement.")
-    if RentalRequest.objects.filter(listing=listing, status="accepted").exclude(pk=application.pk).exists():
+    # Completed tenancies are history. An accepted request without an agreement still blocks.
+    conflicts = RentalRequest.objects.filter(listing=listing, status="accepted").exclude(pk=application.pk)
+    if conflicts.exclude(agreement__status="completed").exists():
         raise ValidationError("Another accepted request exists. Resolve the legacy conflict before reserving this room.")
     validate_request_listing(listing, application.preferred_move_in, application.total_occupancy)
     agreement = RentalAgreement(rental_request=application, listing=listing, tenant=application.tenant,
@@ -112,8 +147,8 @@ def prepare_agreement(actor, request_id, details, expected_terms_id=None):
     names = {"monthly_rent", "security_deposit", "payment_due_day", "start_date", "end_date", "additional_terms"}
     if set(details) != names:
         raise ValidationError("Supply only the permitted agreement terms.")
-    if details["start_date"] < local_today():
-        raise ValidationError("Agreement start must be today or later.")
+    if details["start_date"] < max(local_today(), agreement_availability(agreement.current_terms)):
+        raise ValidationError("Choose a start date on or after both today and the room availability date.")
     revision = agreement.current_terms.listing_revision
     # Changes create a new immutable version with no carried-forward consent or approval.
     snapshot_terms(agreement, revision, details)
@@ -140,12 +175,14 @@ def require_reservation(listing, agreement):
 
 
 def validate_sendable(terms):
-    if not terms.end_date or terms.end_date <= terms.start_date or not terms.payment_due_day or not terms.additional_terms.strip():
-        raise ValidationError("Supply an end date after the start, payment due day and required terms before sending.")
+    if not terms.end_date or terms.end_date <= terms.start_date or not terms.payment_due_day:
+        raise ValidationError("Enter a payment due day and an end date after the start date before sending.")
     if terms.monthly_rent <= 0 or terms.security_deposit < 0:
         raise ValidationError("Rent must be positive and deposit nonnegative.")
+    if terms.start_date < agreement_availability(terms):
+        raise ValidationError("The agreement cannot start before the room is available.")
     if terms.start_date < local_today():
-        raise ValidationError("Revise the dates and obtain fresh consent; past start dates cannot be approved.")
+        raise ValidationError("Choose a start date of today or later and obtain fresh consent.")
 
 
 @transaction.atomic
@@ -181,7 +218,7 @@ def confirm_agreement(actor, agreement_id, terms_id):
     create_notification(agreement.owner, "Agreement confirmed by Tenant", f"Agreement #{agreement.pk}, version {terms.version}, awaits Admin approval.")
     from django.contrib.auth import get_user_model
     for reviewer in get_user_model().objects.filter(is_active=True, is_staff=True):
-        if reviewer.has_perm("rentals.approve_rentalagreement") and reviewer.has_perm("rentals.view_rentalagreement"):
+        if reviewer.has_perms(AGREEMENT_REVIEW_PERMISSIONS):
             create_notification(reviewer, "Agreement awaiting approval", f"Review agreement #{agreement.pk}, version {terms.version}.")
     return agreement
 
@@ -202,9 +239,13 @@ def request_agreement_changes(actor, agreement_id, terms_id, reason):
     return agreement
 
 
+AGREEMENT_REVIEW_PERMISSIONS = (
+    "rentals.view_rentalagreement", "rentals.change_rentalagreement", "rentals.approve_rentalagreement",
+)
+
+
 def require_agreement_reviewer(actor):
-    if not actor.is_authenticated or not actor.is_active or not actor.is_staff or not all(actor.has_perm(p) for p in (
-        "rentals.view_rentalagreement", "rentals.change_rentalagreement", "rentals.approve_rentalagreement")):
+    if not actor.is_authenticated or not actor.is_active or not actor.is_staff or not actor.has_perms(AGREEMENT_REVIEW_PERMISSIONS):
         raise PermissionDenied("Agreement view, change and approval permissions are required.")
 
 

@@ -34,6 +34,8 @@ def mark_read(request, pk=None, expected_role="tenant"):
         "accounts:admin_users", "accounts:admin_user_details", "accounts:admin_listings",
         "accounts:admin_listing_details", "accounts:admin_agreements", "accounts:admin_agreement_details_layout",
         "accounts:admin_agreement_details", "accounts:admin_agreement_version",
+        "accounts:admin_verifications", "accounts:admin_verification_review",
+        "accounts:roommate_queue", "accounts:roommate_review",
     }
     owner_destinations = {
         "accounts:owner", "accounts:owner_profile", "accounts:owner_notifications",
@@ -46,7 +48,7 @@ def mark_read(request, pk=None, expected_role="tenant"):
     tenant_destinations = {
         "accounts:tenant", "accounts:find_rooms", "accounts:room_details", "accounts:saved_rooms",
         "accounts:tenant_profile", "accounts:my_requests", "accounts:my_agreements",
-        "accounts:request_details", "accounts:request_create",
+        "accounts:request_details", "accounts:request_create", "accounts:roommate_correct",
         "accounts:agreement_details", "accounts:agreement_version",
     }
     allowed_destinations = {"admin": admin_destinations, "owner": owner_destinations}.get(expected_role, tenant_destinations)

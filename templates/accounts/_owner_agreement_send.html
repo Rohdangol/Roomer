@@ -1,6 +1,11 @@
+{% if send_blocker %}
+<p role="status"><strong>Draft not sent.</strong> {{ send_blocker }} Save your edits, then confirm and send the new version.</p>
+{% elif current_version and agreement.status == 'awaiting_tenant' %}
+<p role="status">Sent to the tenant on {{ terms.sent_at|date:"M j, Y, g:i A" }}. Awaiting confirmation.</p>
+{% endif %}
 {% if can_edit or can_send %}
 <div class="owner-agreement-primary-actions">
-    {% if can_edit %}<a class="owner-agreement-edit-button" href="{% url 'accounts:owner_agreement_prepare' agreement.rental_request_id %}">Edit Draft</a>{% endif %}
+    {% if can_edit %}<a class="owner-agreement-edit-button" href="{% url 'accounts:owner_agreement_prepare' agreement.rental_request_id %}">{% if send_blocker %}Complete Draft{% else %}Edit Draft{% endif %}</a>{% endif %}
     {% if can_send %}<button type="button" data-open-agreement-consent hidden>Confirm &amp; Send to Tenant</button>{% endif %}
 </div>
 {% endif %}

@@ -1,0 +1,30 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ page|title }} | Roomer{% endblock %}
+{% block content %}
+<article class="home-panel">
+    <h1>{{ page|title }}</h1>
+    {% if page == 'about' %}
+        <p>Roomer helps tenants find rooms and send rental requests to owners. Owners manage listings, while administrators review identity submissions, listings and rental agreements.</p>
+        <p>Rental agreements record the terms reviewed by the owner and tenant, including any declared permitted occupants.</p>
+    {% elif page == 'contact' %}
+        <h2>Questions about a room</h2>
+        <p>Open the room details to find the owner's contact information. Include your request or agreement number when discussing an existing rental.</p>
+        <h2>Agreement changes</h2>
+        <p>Before confirming an agreement, tenants can use Request Changes on the agreement page to explain the changes needed.</p>
+        <p>A general support contact has not been published here.</p>
+    {% elif page == 'privacy' %}
+        <h2>Information used by Roomer</h2>
+        <p>Roomer stores account and contact details, room preferences, rental requests and agreement records to provide its rental features.</p>
+        <h2>Identity documents</h2>
+        <p>Identity documents are stored separately from public website files and served through permission-checked views. Roommate documents are available to authorized admin reviewers. Owners see roommate verification status rather than those documents.</p>
+        <h2>Rental records</h2>
+        <p>Agreement versions retain the parties' contact details, agreed terms and permitted occupants. Sent versions remain available to the tenant while a replacement version is prepared.</p>
+        <p>This page describes the application's data handling. A formal retention policy and privacy contact have not yet been published.</p>
+    {% elif page == 'neighbourhood' %}
+        <p>Use Find Rooms in your tenant account to search an area and choose a location suggestion. Open a room to see its location and nearby available rooms.</p>
+        <p>Availability and search results depend on the published listings in Roomer.</p>
+    {% endif %}
+    <p><a href="{% url account_destination %}">Continue to your account</a></p>
+    <p><a href="{% url 'home' %}">Back to home</a></p>
+</article>
+{% endblock %}

@@ -43,7 +43,7 @@ class OwnerListingForm(forms.ModelForm):
             "description": forms.Textarea(attrs={"rows": 5}),
             "additional_rules": forms.Textarea(attrs={"rows": 4}),
         }
-        labels = {"bathroom_details": "Bathroom", "maximum_occupants": "Maximum occupancy",
+        labels = {"bathroom_details": "Bathroom", "maximum_occupants": "Maximum occupancy (including tenant)", "roommates_allowed": "Roommates allowed?",
             "available_from": "Available from (AD)", "monthly_rent": "Monthly rent (NPR)",
             "security_deposit": "Security deposit (NPR)", "quiet_hours_start": "Quiet hours from (optional)",
             "quiet_hours_end": "Quiet hours to (optional)"}
@@ -75,7 +75,7 @@ class OwnerListingForm(forms.ModelForm):
             self.fields["source_version"] = forms.CharField(widget=forms.HiddenInput,
                 initial=f"{source.pk}:{source.updated_at.isoformat()}")
             self.initial["amenities"] = list(source.amenity_links.values_list("amenity_id", flat=True))
-        for name in ("cooking_allowed", "visitors_allowed", "smoking_allowed", "pets_allowed"):
+        for name in ("roommates_allowed", "cooking_allowed", "visitors_allowed", "smoking_allowed", "pets_allowed"):
             self.fields[name] = forms.TypedChoiceField(label=self.fields[name].label,
                 choices=(("True", "Yes"), ("False", "No")), coerce=lambda value: value == "True",
                 widget=forms.RadioSelect)
@@ -112,7 +112,7 @@ class OwnerListingForm(forms.ModelForm):
 
 def listing_form_sections(form):
     sections = [
-        ("Basic Information", ("title", "room_type", "furnishing", "floor", "maximum_occupants")),
+        ("Basic Information", ("title", "room_type", "furnishing", "floor", "maximum_occupants", "roommates_allowed")),
         ("Location", ("city", "locality", "address", "latitude", "longitude")),
         ("Pricing & Availability", ("monthly_rent", "security_deposit", "available_from")),
         ("Amenities", ("amenities",)), ("About this Room", ("description",)),

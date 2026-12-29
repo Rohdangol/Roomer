@@ -12,6 +12,7 @@
     </div>
     <div class="room-card-content">
         {% if show_match %}<p class="room-match"><strong>{{ listing.recommendation.percentage }}% Preference match</strong></p>{% endif %}
+        {% if revision.roommates_allowed %}<span class="room-type">Roommates allowed</span>{% endif %}
         <div class="room-price"><strong>Rs {{ revision.monthly_rent|floatformat:'-2' }}</strong><span>/month</span>{% if not compact %}<span class="room-type">{{ revision.get_room_type_display }}</span>{% endif %}</div>
         <h3>{% if compact %}<a class="fresh-room-link" href="{% url 'accounts:room_details' listing.pk %}">{{ revision.title }}</a>{% else %}{{ revision.title }}{% endif %}</h3>
         <p class="room-location">{{ revision.location_display }}</p>

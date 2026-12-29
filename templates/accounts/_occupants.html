@@ -1,0 +1,5 @@
+{% if terms.permitted_occupants %}
+<div class="agreement-occupants"><h3>Permitted occupants</h3>
+<ul>{% for person in terms.permitted_occupants %}<li>{{ person.full_name }} ({{ person.relationship }})</li>{% endfor %}</ul>
+<p>These occupants do not sign this agreement. The main tenant remains responsible.</p></div>
+{% endif %}

@@ -6,6 +6,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.db.models import Count, Exists, OuterRef
+from django.forms import formset_factory
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -14,7 +15,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.permissions import owner_needs_verification
 from listings.services import published_listings, require_owner, tenant_readable_listings
 from listings.models import RoomImage
-from .forms import ConfirmActionForm, RentalRequestForm
+from .forms import ConfirmActionForm, RentalRequestForm, RoommateForm
 from .models import RentalRequest
 from .services import decide_request, require_tenant, submit_request
 
@@ -69,11 +70,27 @@ def request_list(request, owner=False):
 def request_create(request, pk):
     require_tenant(request.user)
     listing = get_object_or_404(published_listings(), pk=pk)
-    form = RentalRequestForm(request.POST if request.method == "POST" else None, listing=listing)
-    if request.method == "POST" and form.is_valid():
+    data = request.POST if request.method == "POST" else None
+    # Even an empty FILES collection binds Django forms and triggers validation on GET.
+    files = request.FILES if data is not None else None
+    form = RentalRequestForm(data, files, listing=listing)
+    sharing = listing.published_revision.roommates_allowed and request.POST.get("sharing") == "yes"
+    limit = listing.published_revision.maximum_occupants - 1
+    Roommates = formset_factory(RoommateForm, extra=0, min_num=1, validate_min=True,
+        max_num=limit, validate_max=True)
+    mates = Roommates(data, files, prefix="mates") if sharing else Roommates(prefix="mates")
+    if sharing and (not mates.management_form.is_valid() or mates.initial_form_count() != 0
+                    or not 1 <= mates.total_form_count() <= limit):
+        # Recover a usable first row from a stale modal without accepting a partial request.
+        form.add_error(None, f"Enter between 1 and {limit} roommates." if limit > 1 else "Enter one roommate for this room.")
+        mates = Roommates(prefix="mates")
+    for person in mates:
+        person.empty_permitted = False
+    if data is not None and form.is_valid() and (not sharing or mates.is_valid()):
         try:
-            application = submit_request(request.user, listing.pk, **{name: form.cleaned_data[name]
-                for name in ("preferred_move_in", "total_occupancy", "message")})
+            application = submit_request(request.user, listing.pk, preferred_move_in=form.cleaned_data["preferred_move_in"],
+                message=form.cleaned_data["message"], roommates=mates.forms if sharing else (),
+                consent=request.POST.get("permission") == "yes")
         except ValidationError as error:
             form.add_error(None, error.messages)
         except IntegrityError:
@@ -83,7 +100,7 @@ def request_create(request, pk):
             return redirect("accounts:request_details", pk=application.pk)
     # The modal and standalone fallback share the exact same validation/service path.
     template = "accounts/_request_form.html" if request.headers.get("X-Requested-With") == "XMLHttpRequest" else "accounts/request_create.html"
-    return render(request, template, {"form": form, "listing": listing, "revision": listing.published_revision})
+    return render(request, template, {"form": form, "mates": mates, "sharing": sharing, "listing": listing, "revision": listing.published_revision})
 
 
 @login_required(login_url="accounts:login")
@@ -93,13 +110,18 @@ def request_detail(request, pk, owner=False):
     if response:
         return response
     application = get_object_or_404(scoped_requests(request.user, owner), pk=pk)
-    context = {"application": application, "revision": application.listing_revision, "owner_view": owner}
+    people = list(application.current_roommates())
+    context = {"roommates": people, "waiting": any(person.status != "approved" for person in people),
+        "application": application, "revision": application.listing_revision, "owner_view": owner}
     if owner:
         from accounts.models import TenantIdentityAttempt
         context["tenant_verified"] = TenantIdentityAttempt.objects.filter(
             user_id=application.tenant_id, status="approved").exists()
     else:
         from accounts.models import OwnerVerification
+        if application.status == "accepted":
+            from .agreement_services import tenant_review_agreements
+            context["review_agreement"] = tenant_review_agreements(request.user).filter(rental_request=application).first()
         # Historical request terms remain visible, but View Room requires current eligibility.
         context["can_view_room"] = tenant_readable_listings(request.user).filter(pk=application.listing_id).exists()
         context["owner_verified"] = OwnerVerification.objects.filter(
@@ -119,7 +141,7 @@ def request_action(request, pk, action, owner=False):
         messages.error(request, "Confirm the action before submitting.")
     else:
         try:
-            updated = decide_request(request.user, application.pk, action)
+            updated = decide_request(request.user, application.pk, action, request.POST.get("reason", ""))
         except ValidationError as error:
             messages.error(request, " ".join(error.messages))
         else:
