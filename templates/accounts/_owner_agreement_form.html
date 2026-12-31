@@ -1,0 +1,10 @@
+<section class="agreement-detail-section owner-agreement-draft" aria-labelledby="agreement-draft-title">
+    <h2 id="agreement-draft-title">Edit Agreement Draft</h2>
+    <p>Review the prefilled terms, complete the payment due day and end date, then save before sending to the Tenant. Changes to sent terms require fresh consent.</p>
+    <form class="rental-form" method="post" action="{% url 'accounts:owner_agreement_prepare' agreement.rental_request_id %}">
+        {% csrf_token %}<input type="hidden" name="terms_id" value="{{ expected_terms_id }}">
+        {{ edit_form.non_field_errors }}
+        {% for field in edit_form %}<div class="rental-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+        <button type="submit">Save Agreement Terms</button>
+    </form>
+</section>

@@ -3,8 +3,8 @@
 {% block title %}{{ revision.title }} | Roomer{% endblock %}
 {% block body_class %}roomer-public tenant-home-page room-details-page{% endblock %}
 {% block styles %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">{% endblock %}
-{% block css_scope %}roomer-core css-rental-workflows-5 css-room-details css-tenant-home{% endblock %}
-{% block scripts %}<script src="{% static 'accounts/preference_match_popover.js' %}" defer></script><script src="{% static 'accounts/request_modal.js' %}?v=2" defer></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script><script src="{% static 'accounts/room_map.js' %}" defer></script><script src="{% static 'accounts/room_details.js' %}" defer></script><script src="{% static 'accounts/tenant_home.js' %}" defer></script>{% endblock %}
+{% block css_scope %}roomer-core css-rental-workflows-5 css-room-details css-tenant-home css-tenant-profile{% endblock %}
+{% block scripts %}<script src="{% static 'accounts/preference_match_popover.js' %}" defer></script><script src="{% static 'accounts/request_modal.js' %}?v=3" defer></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script><script src="{% static 'accounts/room_map.js' %}" defer></script><script src="{% static 'accounts/room_details.js' %}" defer></script><script src="{% static 'accounts/tenant_home.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="tenant-home room-detail-content">
 <a class="back-link" href="{% url 'accounts:find_rooms' %}{% if search_query %}?{{ search_query }}{% endif %}">&larr; Back to Find Rooms</a>
@@ -17,7 +17,7 @@
 <p>Status: <span class="detail-pill">{{ listing.get_listing_status_display }}</span></p><p>Attributes: <span class="detail-pill">{{ revision.get_room_type_display }}</span></p>
 <h2>Amenities</h2><ul class="detail-amenities"><li>{{ revision.get_furnishing_display }}</li>{% for link in revision.amenity_links.all %}<li>{{ link.amenity.name }}</li>{% endfor %}</ul>
 <dl class="summary-facts"><div><dt>Security Deposit</dt><dd>Rs {{ revision.security_deposit|floatformat:'-2' }} (one-time)</dd></div><div><dt>Available From</dt><dd>{{ revision.available_from|date:'F j, Y' }}</dd></div><div><dt>Maximum Occupancy</dt><dd>Up to {{ revision.maximum_occupants }} people</dd></div></dl>
-{% if can_request_room %}<a class="send-request" data-request-modal-trigger href="{% url 'accounts:request_create' listing.pk %}">Send Request</a>{% elif existing_request and not review_agreement %}<a class="send-request" href="{% url 'accounts:request_details' existing_request.pk %}">View Request</a>{% elif not review_agreement %}<button class="send-request" type="button" disabled>Not accepting new requests &middot; {{ listing.get_listing_status_display }}</button>{% endif %}</div>
+{% if can_request_room %}<a class="send-request" data-request-modal-trigger href="{% if tenant_identity_approved %}{% url 'accounts:request_create' listing.pk %}{% else %}{% url 'accounts:request_identity' listing.pk %}{% endif %}">{% if tenant_identity_approved %}Send Request{% else %}Apply for Room{% endif %}</a>{% elif existing_request and not review_agreement %}<a class="send-request" href="{% url 'accounts:request_details' existing_request.pk %}">View Request</a>{% elif not review_agreement %}<button class="send-request" type="button" disabled>Not accepting new requests &middot; {{ listing.get_listing_status_display }}</button>{% endif %}</div>
 </section>
 <section class="detail-overview"><h2>Room Overview</h2><dl class="overview-facts"><div><dt>Room Type</dt><dd>{{ revision.get_room_type_display }}</dd></div><div><dt>Furnishing</dt><dd>{{ revision.get_furnishing_display }}</dd></div><div><dt>Floor</dt><dd>{{ revision.floor|default:'Not specified' }}</dd></div><div><dt>Roommates allowed</dt><dd>{{ revision.roommates_allowed|yesno:"Yes,No" }}</dd></div><div><dt>Occupancy</dt><dd>Up to {{ revision.maximum_occupants }} people</dd></div><div><dt>Available</dt><dd>{{ revision.available_from|date:'M j, Y' }}</dd></div></dl>
 <h2>About this Room</h2><div class="detail-description">{{ revision.description|default:'No description provided.'|linebreaks }}</div></section>
@@ -44,7 +44,7 @@
 </div>
 {# The trigger remains a real link when native dialogs or JavaScript are unavailable. #}
 <dialog class="request-modal" id="rental-request-modal" aria-labelledby="request-modal-title">
-    <div class="request-modal-header"><h2 id="request-modal-title">Send Rental Request</h2><button type="button" data-request-close aria-label="Close rental request">Close</button></div>
+    <div class="request-modal-header"><h2 id="request-modal-title">{% if tenant_identity_approved %}Send Rental Request{% else %}Verify Government ID{% endif %}</h2><button type="button" data-request-close aria-label="Close dialog">Close</button></div>
     <p class="request-modal-status" role="status"></p>
     <div class="request-modal-content"></div>
 </dialog>

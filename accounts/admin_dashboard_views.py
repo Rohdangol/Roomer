@@ -57,7 +57,7 @@ def dashboard(request):
         pending_count += roommates.count()
         for person in roommates.order_by("-submitted_at", "-pk")[:2]:
             pending.append({"name": person.full_name, "request_id": person.application_id,
-                "role": "Roommate", "submitted_at": person.submitted_at, "pk": person.pk,
+                "role": person.application.get_occupant_group_display(), "submitted_at": person.submitted_at, "pk": person.pk,
                 "kind": "roommate", "url": reverse("accounts:roommate_review", args=[person.pk])})
     # Show the newest permitted submissions across all three identity types.
     pending.sort(key=lambda item: (item["submitted_at"], item["kind"], item["pk"]), reverse=True)

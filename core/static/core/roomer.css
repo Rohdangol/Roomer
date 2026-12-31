@@ -529,6 +529,7 @@
 :where(html.css-owner-listing-form) .listing-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
 :where(html.css-owner-listing-form) .listing-field { min-width:0; }
 :where(html.css-owner-listing-form) .listing-field > label { display:block; margin-bottom:8px; font-size:14px; }
+:where(html.css-owner-listing-form) .listing-field-note { margin-left:10px; color:var(--color-text-muted); font-size:12px; font-weight:400; }
 :where(html.css-owner-listing-form) .listing-field input:not([type=radio]):not([type=checkbox]),
 :where(html.css-owner-listing-form) .listing-field select,
 :where(html.css-owner-listing-form) .listing-field textarea { width:100%; padding:12px 18px; border:1px solid var(--color-border); border-radius:24px; font:inherit; }
@@ -557,7 +558,7 @@
 :where(html.css-owner-listing-form) .owner-listing-form #id_amenities label { display:flex; align-items:center; gap:8px; padding:10px 14px; border-radius:999px; border:1px solid var(--color-border); cursor:pointer; }
 :where(html.css-owner-listing-form) .owner-listing-form #id_amenities input { appearance:none; width:19px; height:19px; flex:0 0 19px; border:1.5px solid var(--color-text-muted); border-radius:50%; display:grid; place-items:center; margin:0; }
 :where(html.css-owner-listing-form) .owner-listing-form #id_amenities input:checked::after { content:""; width:4px; height:8px; border:solid var(--color-secondary); border-width:0 2px 2px 0; transform:translateY(-1px) rotate(45deg); }
-:where(html.css-owner-listing-form) .owner-listing-form [id$="_allowed"] { display:flex; gap:16px; }
+:where(html.css-owner-listing-form) .owner-listing-form [id$="_allowed"]:not(select) { display:flex; gap:16px; }
 :where(html.css-owner-listing-form) .owner-listing-form .errorlist,
 :where(html.css-owner-listing-form) .listing-errors { color:var(--color-text); font-size:14px; font-weight:600; }
 :where(html.css-owner-listing-form) .listing-errors { border:1px solid var(--color-border); border-left:4px solid var(--color-primary); padding:12px 18px; border-radius:12px; }
@@ -753,8 +754,9 @@
 :where(html.css-tenant-home) .room-card-compact .room-photo { margin: 0; border-radius: 20px; min-height: 120px; }
 :where(html.css-tenant-home) .room-card-compact .room-card-content { padding: 4px 0; justify-content: center; }
 :where(html.css-tenant-home) .room-card-compact h3 { order: 1; margin: 0 0 10px; font-size: 20px; }
-:where(html.css-tenant-home) .room-card-compact .room-location { order: 2; margin-bottom: 12px; }
-:where(html.css-tenant-home) .room-card-compact .room-price { order: 3; }
+:where(html.css-tenant-home) .room-card-compact .roommates-availability { order: 2; }
+:where(html.css-tenant-home) .room-card-compact .room-location { order: 3; margin-bottom: 12px; }
+:where(html.css-tenant-home) .room-card-compact .room-price { order: 4; }
 :where(html.css-tenant-home) .room-card-compact .room-price strong { font-size: 18px; }
 :where(html.css-tenant-home) .neighbourhood-card { position: relative; align-items: flex-end; min-height: 250px; padding: 24px; border-radius: 28px; background: var(--color-primary-soft); box-shadow: 0 4px 6px color-mix(in srgb, var(--color-text) 12%, transparent); }
 :where(html.css-tenant-home) .neighbourhood-icon { position: absolute; top: 24px; right: 24px; background: transparent; font-size: 64px; opacity: .15; }
@@ -1221,7 +1223,7 @@
 :where(html.css-tenant-profile) .identity-upload-placeholder p { color:var(--color-text-muted); font-size:13px; }
 :where(html.css-tenant-profile) .identity-upload-placeholder input { width:100%; max-width:100%; font-size:12px; }
 :where(html.css-tenant-profile) .identity-actions { display:flex; justify-content:center; }
-:where(html.css-tenant-profile) .identity-actions button { width:min(100%,360px); }
+:where(html.css-tenant-profile) .identity-actions button { width:min(100%,360px); padding:12px 24px; border:1px solid var(--color-primary); border-radius:999px; background:var(--color-primary); color:var(--color-surface); font:inherit; font-weight:600; cursor:pointer; }
 @media(max-width:650px) {
 :where(html.css-tenant-profile) .verification-row { padding:16px; gap:12px; }
 :where(html.css-tenant-profile) .verification-completion,
@@ -1349,6 +1351,11 @@
 :where(html.css-admin-user-details) .admin-verification-detail { display:flex; justify-content:space-between; gap:24px; padding:24px; border:1px solid var(--color-border); border-radius:18px; margin-bottom:20px; }
 :where(html.css-admin-user-details) .admin-verification-detail h3 { font-size:22px; margin:0 0 8px; }
 :where(html.css-admin-user-details) .admin-verification-detail p { margin:6px 0; overflow-wrap:anywhere; }
+:where(html.css-admin-user-details) .admin-identity-documents { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:20px; flex-basis:100%; }
+:where(html.css-admin-user-details) .admin-identity-documents figure { margin:0; min-width:0; }
+:where(html.css-admin-user-details) .admin-identity-documents figcaption { margin-bottom:8px; font-weight:600; }
+:where(html.css-admin-user-details) .admin-identity-documents img,
+:where(html.css-admin-user-details) .admin-identity-documents iframe { display:block; width:100%; height:320px; object-fit:contain; border:1px solid var(--color-border); border-radius:12px; }
 :where(html.css-admin-user-details) .admin-user-status { align-self:flex-start; padding:6px 18px; border:1px solid var(--color-border); border-radius:999px; font-size:13px; }
 :where(html.css-admin-user-details) .admin-overview-facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
 :where(html.css-admin-user-details) .admin-overview-facts > div { border:1px solid var(--color-border); border-radius:24px; padding:24px; }
@@ -1479,15 +1486,20 @@
 :where(html.css-find-rooms) .filter-field legend { float: left; width: 100%; font-family: var(--font-heading); font-weight: 600; font-size: 22px; margin-bottom: 14px; padding: 0; }
 :where(html.css-find-rooms) .filter-field legend + * { clear: both; }
 :where(html.css-find-rooms) #id_room_type,
-:where(html.css-find-rooms) #id_furnishing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+:where(html.css-find-rooms) #id_furnishing,
+:where(html.css-find-rooms) #id_roommates_allowed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 :where(html.css-find-rooms) #id_room_type label,
-:where(html.css-find-rooms) #id_furnishing label { display: flex; align-items: center; gap: 6px; border: 1px solid var(--color-border); border-radius: 999px; padding: 8px; font-size: 12px; cursor: pointer; }
+:where(html.css-find-rooms) #id_furnishing label,
+:where(html.css-find-rooms) #id_roommates_allowed label { display: flex; align-items: center; gap: 6px; border: 1px solid var(--color-border); border-radius: 999px; padding: 8px; font-size: 12px; cursor: pointer; }
 :where(html.css-find-rooms) #id_room_type input,
-:where(html.css-find-rooms) #id_furnishing input { accent-color: var(--color-secondary); margin: 0; }
+:where(html.css-find-rooms) #id_furnishing input,
+:where(html.css-find-rooms) #id_roommates_allowed input { accent-color: var(--color-secondary); margin: 0; }
 :where(html.css-find-rooms) #id_room_type label:has(:checked),
-:where(html.css-find-rooms) #id_furnishing label:has(:checked) { border-color: var(--color-secondary); background: var(--color-secondary); color: var(--color-surface); }
+:where(html.css-find-rooms) #id_furnishing label:has(:checked),
+:where(html.css-find-rooms) #id_roommates_allowed label:has(:checked) { border-color: var(--color-secondary); background: var(--color-secondary); color: var(--color-surface); }
 :where(html.css-find-rooms) #id_room_type label:focus-within,
-:where(html.css-find-rooms) #id_furnishing label:focus-within { outline: 2px solid var(--color-secondary); outline-offset: 3px; }
+:where(html.css-find-rooms) #id_furnishing label:focus-within,
+:where(html.css-find-rooms) #id_roommates_allowed label:focus-within { outline: 2px solid var(--color-secondary); outline-offset: 3px; }
 /* Keep Leaflet panes below the shared profile/menu controls. */
 :where(html.css-find-rooms) #room-location-map { height: 260px; width: 100%; border-radius: 14px; border: 1px solid var(--color-border); isolation: isolate; background: var(--color-background); }
 :where(html.css-find-rooms) #map-status,
@@ -2634,6 +2646,12 @@ html[data-theme="dark"]:where(:has(body.roomer-native-admin)) {
 .roomer-core .rental-form :is([data-roommates], .roommate-fields) { min-width: 0; margin: 12px 0; padding: 16px; border: 1px solid var(--color-border); border-radius: 12px; }
 .roomer-core .rental-form [data-roommates] > h3,
 .roomer-core .rental-form .roommate-fields > h4 { margin: 0 0 14px; font-weight: 600; }
+.roomer-core .request-submission-form .occupant-choice { border: 0; padding: 0; margin: 0; min-width: 0; }
+.roomer-core .request-submission-form .occupant-choice legend { margin-bottom: 10px; font-weight: 600; }
+.roomer-core .request-submission-form #id_occupant_group { display: flex; flex-wrap: wrap; gap: 10px; }
+.roomer-core .request-submission-form #id_occupant_group label { display: flex; align-items: center; gap: 7px; padding: 9px 14px; border: 1px solid var(--color-border); border-radius: 999px; cursor: pointer; }
+.roomer-core .request-submission-form #id_occupant_group label:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-soft); }
+.roomer-core .request-submission-form #id_occupant_group label:focus-within { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
 .roomer-core [data-people] { counter-reset: roommate; }
 .roomer-core [data-people] .roommate-fields { counter-increment: roommate; }
 .roomer-core [data-people] h4::after { content: " " counter(roommate); }
@@ -2646,8 +2664,23 @@ html[data-theme="dark"]:where(:has(body.roomer-native-admin)) {
 .roomer-core [data-roommates] [hidden], .roomer-core [data-roommates][hidden] { display: none; }
 .roomer-core .request-decision-actions button:disabled { opacity: .55; cursor: not-allowed; }
 
+.roomer-core .roommates-availability { display:block; width:fit-content; margin:0 0 10px; font-size:13px; font-weight:600; color:var(--color-primary); }
 /* The posted decision also controls visibility after a validation error. */
 .roomer-core form:not(:has(input[name="decision"][value="rejected"]:checked)) .rejection-reason { display: none; }
+.roomer-core .admin-review-decision { max-width:850px; }
+.roomer-core .admin-review-actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px; }
+.roomer-core .admin-review-actions button,
+.roomer-core .admin-review-reject summary { display:inline-flex; align-items:center; justify-content:center; min-width:150px; padding:12px 24px; border:1px solid var(--color-primary); border-radius:999px; font:inherit; cursor:pointer; }
+.roomer-core .admin-review-actions button { background:var(--color-primary); color:var(--color-surface); }
+.roomer-core .admin-review-reject summary { background:var(--color-surface); color:var(--color-primary); list-style:none; }
+.roomer-core .admin-review-reject summary::-webkit-details-marker { display:none; }
+.roomer-core .admin-review-reject summary:focus-visible,
+.roomer-core .admin-review-actions button:focus-visible { outline:2px solid var(--color-secondary); outline-offset:3px; }
+.roomer-core .admin-review-reject[open] { flex:1 1 320px; }
+.roomer-core .admin-review-reject > div { margin-top:14px; padding:18px; border:1px solid var(--color-border); border-radius:16px; }
+.roomer-core .admin-review-reject label { display:block; margin-bottom:8px; }
+.roomer-core .admin-review-reject textarea { display:block; width:100%; min-width:0; margin-bottom:14px; padding:12px; border:1px solid var(--color-border); border-radius:12px; font:inherit; }
+.roomer-core .admin-review-decision .errorlist { color:var(--color-error); }
 .roomer-core .owner-decision-dialog [hidden] { display: none; }
 .roomer-core .owner-decision-dialog input[name="reason"] { margin-block: 12px; }
 .roomer-core .rental-actions summary { cursor: pointer; font-weight: 600; padding-block: 12px; }

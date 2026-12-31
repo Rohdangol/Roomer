@@ -1,11 +1,11 @@
 {% extends 'accounts/base_role.html' %}
-{% block title %}Correct roommate ID | Roomer{% endblock %}
+{% block title %}Correct occupant ID | Roomer{% endblock %}
 {% block body_class %}roomer-public tenant-home-page tenant-requests-page{% endblock %}
 {% block css_scope %}roomer-core css-rental-workflows-5 css-tenant-home css-tenant-requests{% endblock %}
 {% block content %}
 <div class="requests-content">
 <a class="request-back" href="{% url 'accounts:request_details' person.application_id %}">Back to request</a>
-<h1>Correct roommate ID</h1><p>{{ person.review.reason }}</p>
+<h1>Correct occupant ID</h1><p>{{ person.review.reason }}</p>
 <p>Upload both sides again as JPG or PNG, up to 5 MB each.</p>
 <form method="post" enctype="multipart/form-data" class="rental-form">
     {% csrf_token %}{% include 'accounts/_roommate_fields.html' with person=form %}

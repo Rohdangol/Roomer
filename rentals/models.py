@@ -9,6 +9,11 @@ from accounts.storage import PrivateDocumentStorage, roommate_document_path, val
 
 
 class RentalRequest(models.Model):
+    class OccupantGroup(models.TextChoices):
+        JUST_ME = "just_me", "Just me"
+        FAMILY = "family", "Family"
+        ROOMMATES = "roommates", "Roommate(s)"
+
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
         ACCEPTED = "accepted", "Accepted"
@@ -20,6 +25,7 @@ class RentalRequest(models.Model):
     listing_revision = models.ForeignKey("listings.ListingRevision", on_delete=models.PROTECT, related_name="rental_requests")
     preferred_move_in = models.DateField()
     total_occupancy = models.PositiveSmallIntegerField()
+    occupant_group = models.CharField(max_length=16, choices=OccupantGroup.choices, default=OccupantGroup.JUST_ME)
     message = models.TextField()
     rejection_reason = models.TextField(blank=True)
     roommate_consent = models.BooleanField(default=False)
@@ -101,7 +107,11 @@ class RentalAgreement(models.Model):
             raise ValidationError("Terms must belong to this agreement.")
 
     def __str__(self):
-        return f"Agreement #{self.pk}"
+        return f"Agreement #{self.display_id}"
+
+    @property
+    def display_id(self):
+        return f"AG{self.pk}"
 
 
 class AgreementTerms(models.Model):
@@ -153,7 +163,7 @@ class AgreementTerms(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"Agreement #{self.agreement_id} version {self.version}"
+        return f"Agreement #AG{self.agreement_id} version {self.version}"
 
 
 class AgreementReview(models.Model):

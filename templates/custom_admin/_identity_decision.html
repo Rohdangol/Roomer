@@ -1,1 +1,1 @@
-<form class="verification-decision" method="post">{% csrf_token %}{{ form.submitted_version }}{{ form.non_field_errors }}{{ form.submitted_version.errors }}<fieldset><legend>Decision</legend>{{ form.decision }}{{ form.decision.errors }}</fieldset><div class="rejection-reason">{{ form.reason.label_tag }}{{ form.reason }}{{ form.reason.errors }}</div><div>{{ form.confirm }}{{ form.confirm.label_tag }}{{ form.confirm.errors }}</div><button type="submit">Save Decision</button></form>
+{% include 'custom_admin/_review_decision.html' %}

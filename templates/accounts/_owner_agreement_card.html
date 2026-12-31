@@ -4,6 +4,7 @@
     {% include 'accounts/_agreement_photo.html' %}
     <div class="owner-agreement-content">
         <div class="owner-agreement-heading"><h2>{{ terms.listing_snapshot.title }}</h2><span class="owner-agreement-status">{{ agreement.get_status_display }}</span></div>
+        <p>Agreement #{{ agreement.display_id }}</p>
         <p class="owner-agreement-location"><img src="{% static 'accounts/images/location.png' %}" width="16" height="16" alt="">{{ terms.listing_snapshot.locality }}{% if terms.listing_snapshot.locality %}, {% endif %}{{ terms.listing_snapshot.city }}</p>
         <div class="owner-agreement-tenant"><p>Tenant</p><div><strong>{{ terms.tenant_snapshot.full_name|default:'Name not provided' }}</strong>{% if agreement.tenant_identity_verified %}<span class="owner-agreement-tenant-badge">{% include 'core/_verified_icon.html' %}Verified</span>{% endif %}</div></div>
         <p class="owner-agreement-rent">Rs {{ terms.monthly_rent|floatformat:'-2' }}/month</p>

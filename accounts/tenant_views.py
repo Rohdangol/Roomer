@@ -141,6 +141,8 @@ def find_rooms(request):
     if RoomSearchForm(parameters).is_valid():
         location_context = resolve_search_location(parameters)
     form = RoomSearchForm(parameters)
+    if location_context.get("location_required") and not setup_location:
+        form.add_error(None, "Choose a location from the suggestions or select a map point.")
     valid_filters = form.is_valid() and not location_context.get("location_required")
     show_recommendations = valid_filters and form.cleaned_data.get("latitude") is not None
     # Roommate permission is a hard requirement even without a map point.
@@ -176,6 +178,8 @@ def room_details(request, pk):
     if application and application.status == "accepted":
         review_agreement = tenant_review_agreements(request.user).filter(rental_request=application).first()
     revision = listing.published_revision
+    from .models import TenantIdentityAttempt
+    identity = TenantIdentityAttempt.objects.filter(user=request.user).first()
     preference_match = room_preference_match(request.user, revision, request.GET)
     point = None
     similar = []
@@ -195,4 +199,5 @@ def room_details(request, pk):
         "review_agreement": review_agreement,
         "existing_request": application,
         "can_request_room": listing.listing_status == "available" and not application,
+        "tenant_identity_approved": bool(identity and identity.status == "approved"),
     })

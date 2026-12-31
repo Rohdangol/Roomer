@@ -35,14 +35,14 @@
         </ol>
     </section>
     <div class="request-detail-columns">
-        <section><h2>Request Details</h2><dl class="request-preferences"><div><dt>Preferred Move-in Date</dt><dd>{{ application.preferred_move_in|date:'F j, Y' }}</dd></div><div><dt>Preferred Occupancy</dt><dd>{{ application.total_occupancy }} {{ application.total_occupancy|pluralize:'person,people' }} <small>({% if owner_view %}including tenant{% else %}including you{% endif %})</small></dd></div></dl><h3>Message to Owner</h3><p class="rental-message">{{ application.message|default:'No message provided.' }}</p></section>
+        <section><h2>Request Details</h2><dl class="request-preferences"><div><dt>Preferred Move-in Date</dt><dd>{{ application.preferred_move_in|date:'F j, Y' }}</dd></div><div><dt>Who will live here</dt><dd>{{ application.get_occupant_group_display }}</dd></div><div><dt>Preferred Occupancy</dt><dd>{{ application.total_occupancy }} {{ application.total_occupancy|pluralize:'person,people' }} <small>({% if owner_view %}including tenant{% else %}including you{% endif %})</small></dd></div></dl><h3>Message to Owner</h3><p class="rental-message">{{ application.message|default:'No message provided.' }}</p></section>
         {% block request_participant %}<section class="request-owner-card" aria-label="Room owner">
             <div class="request-owner-summary"><img class="request-owner-avatar" src="{% static 'accounts/images/profile.png' %}" width="104" height="104" alt=""><div><h2>{{ application.listing.owner.full_name|default:'Room Owner' }}</h2><p>Room Owner</p><p>{{ application.listing.owner.phone_number|default:'Phone number not provided' }}</p><p class="request-owner-member">Member Since {{ application.listing.owner.date_joined|date:'Y' }}</p></div>{% if owner_verified %}<span class="request-owner-badge">{% include 'core/_verified_icon.html' %}Verified</span>{% endif %}</div>
         </section>{% endblock %}
     </div>
     {% if application.rejection_reason %}<h2>Rejection reason</h2><p>{{ application.rejection_reason }}</p>{% endif %}
     {% if roommates %}
-    <section><h2>Roommates</h2>
+    <section><h2>Additional occupants</h2>
         {% for person in roommates %}
         <h3>{{ person.full_name }} ({{ person.relationship }})</h3>
         <p>{{ person.phone }} &middot; ID {{ person.status }}</p>
@@ -54,7 +54,7 @@
             {% endif %}
         {% endif %}
         {% endfor %}
-        {% if waiting and application.status == 'pending' %}<p>All roommate IDs need Admin approval before the owner can accept.</p>{% endif %}
+        {% if waiting and application.status == 'pending' %}<p>All additional occupant IDs need Admin approval before the owner can accept.</p>{% endif %}
     </section>
     {% endif %}
     {% include 'accounts/_rental_request_actions.html' %}

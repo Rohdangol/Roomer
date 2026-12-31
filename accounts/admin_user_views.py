@@ -77,15 +77,19 @@ def user_details(request, pk):
     require_user_view(request)
     person = get_object_or_404(ordinary_users(), pk=pk)
     model = OwnerVerification if person.role == User.Role.OWNER else TenantIdentityAttempt
-    # Read display metadata only; private document fields are never loaded into this page.
-    identity = model.objects.filter(user=person).order_by("-submitted_at", "-pk").values(
-        "pk", "status", "document_type", "reviewed_at").first()
-    review_url = None
+    # Document URLs are added only for staff authorized to review this identity model.
+    identity = model.objects.filter(user=person).order_by("-submitted_at", "-pk").first()
+    documents = []
     if identity:
-        identity["status_label"] = dict(OwnerVerification.Status.choices).get(identity["status"], "Unavailable")
-        identity["document_type_label"] = dict(OwnerVerification.DocumentType.choices).get(identity["document_type"], "Unavailable")
-        if can_view(request, model):
-            review_url = reverse(f"admin:accounts_{model._meta.model_name}_change", args=[identity["pk"]])
+        if can_view(request, model) and (request.user.has_perm(f"accounts.view_{model._meta.model_name}")
+                or request.user.has_perm(f"accounts.change_{model._meta.model_name}")):
+            if person.role == User.Role.OWNER:
+                documents.append({"label": "Identity document", "url": reverse("accounts:verification_document", args=[identity.pk]),
+                    "pdf": identity.document.name.lower().endswith(".pdf")})
+            else:
+                for side in ("front", "back"):
+                    documents.append({"label": side.title() + " document",
+                        "url": reverse("accounts:tenant_identity_document", args=[identity.pk, side]), "pdf": False})
     overview = {"saved_room_count": None}
     if person.role == User.Role.OWNER:
         if can_view(request, RoomListing):
@@ -111,7 +115,7 @@ def user_details(request, pk):
         agreements = RentalAgreement.objects.filter(owner=person) if person.role == "owner" else RentalAgreement.objects.filter(tenant=person)
         overview["active_rentals"] = agreements.filter(status="active").count()
     return render(request, "custom_admin/user_details.html", {
-        "person": person, "identity": identity, "review_url": review_url,
+        "person": person, "identity": identity, "documents": documents,
         "email_verified": email_is_verified(person), "overview": overview,
         "can_change_status": request.user.has_perm("accounts.change_user") and person.pk != request.user.pk,
     })

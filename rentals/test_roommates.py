@@ -36,7 +36,7 @@ class RoommateTests(RentalFixtures, TestCase):
             back_document=SimpleUploadedFile("back.png", image.getvalue()))
 
     def data(self, count=1):
-        data = {"mates-TOTAL_FORMS": count, "mates-INITIAL_FORMS": 0, "sharing": "yes",
+        data = {"mates-TOTAL_FORMS": count, "mates-INITIAL_FORMS": 0, "occupant_group": "roommates",
             "preferred_move_in": timezone.localdate(), "message": "Interested", "permission": "yes", "confirm": "on"}
         for i in range(count):
             data.update({f"mates-{i}-{key}": value for key, value in self.person(f"Maya {i}").items()})
@@ -49,7 +49,7 @@ class RoommateTests(RentalFixtures, TestCase):
         self.assertContains(response, 'name="mates-0-full_name"')
         self.assertContains(response, 'name="mates-TOTAL_FORMS" value="1"')
         self.assertContains(response, 'name="mates-INITIAL_FORMS" value="0"')
-        self.assertNotContains(response, "Add Roommate")
+        self.assertNotContains(response, "Add occupant")
         data = self.data()
         del data["mates-TOTAL_FORMS"]
         stale = self.client.post(self.url, data, **headers)
@@ -63,7 +63,7 @@ class RoommateTests(RentalFixtures, TestCase):
         self.assertRedirects(sent, reverse("accounts:request_details", args=[application.pk]), fetch_redirect_response=False)
         self.assertEqual(application.current_roommates().count(), 1)
         decide_request(self.tenant, application.pk, "cancel")
-        solo = self.client.post(self.url, dict(preferred_move_in=timezone.localdate(), sharing="no",
+        solo = self.client.post(self.url, dict(preferred_move_in=timezone.localdate(), occupant_group="just_me",
             message="Applying alone", confirm="on"), **headers)
         self.assertEqual(solo.status_code, 302)
         self.assertEqual(RentalRequest.objects.get(status="pending").total_occupancy, 1)
@@ -86,9 +86,14 @@ class RoommateTests(RentalFixtures, TestCase):
         agreement = decide_request(self.owner, person.application_id, "accept").agreement
         details = reverse("accounts:owner_agreement_details", args=[agreement.pk])
         draft = self.client.get(details)
-        self.assertContains(draft, "Complete Draft")
+        self.assertContains(draft, "Save Agreement Terms")
         self.assertNotContains(draft, "data-agreement-consent-form")
         today = timezone.localdate()
+        invalid = self.client.post(reverse("accounts:owner_agreement_prepare", args=[person.application_id]),
+            dict(terms_id=agreement.current_terms_id, monthly_rent=10000, security_deposit=5000,
+                start_date=today, additional_terms="Quiet hours"))
+        self.assertContains(invalid, "Save Agreement Terms")
+        self.assertContains(invalid, "This field is required")
         self.client.post(reverse("accounts:owner_agreement_prepare", args=[person.application_id]),
             dict(terms_id=agreement.current_terms_id, monthly_rent=10000, security_deposit=5000,
                 start_date=today, end_date=today+timedelta(days=30), payment_due_day=5, additional_terms="Quiet hours"))
@@ -103,12 +108,32 @@ class RoommateTests(RentalFixtures, TestCase):
         self.assertTrue(self.tenant.notifications.filter(title="Agreement ready for confirmation").exists())
 
     def test_capacity_consent_and_disallowed(self):
-        self.assertContains(self.client.get(self.url), "Will you be sharing the room?")
+        self.assertContains(self.client.get(self.url), "Who will be living with you?")
         self.assertEqual(self.client.post(self.url, self.data(2)).status_code, 200)
         self.assertEqual(self.client.post(self.url, dict(self.data(), permission="")).status_code, 200)
         ListingRevision.objects.filter(pk=self.revision.pk).update(roommates_allowed=False)
         self.assertEqual(self.client.post(self.url, self.data()).status_code, 200)
         self.assertFalse(RentalRequest.objects.exists())
+
+    def test_family_occupants_are_counted_and_reviewed_without_roommate_permission(self):
+        ListingRevision.objects.filter(pk=self.revision.pk).update(roommates_allowed=False)
+        page = self.client.get(self.url)
+        self.assertContains(page, 'value="family"')
+        self.assertNotContains(page, 'value="roommates"')
+        data = self.data()
+        data["occupant_group"] = "family"
+        data["mates-0-relationship"] = "Spouse"
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        application = RentalRequest.objects.get()
+        self.assertEqual((application.occupant_group, application.total_occupancy), ("family", 2))
+        person = application.current_roommates().get()
+        self.other.is_staff = self.other.is_superuser = True
+        self.other.save()
+        self.client.force_login(self.other)
+        self.client.post(reverse("accounts:roommate_review", args=[person.pk]),
+            dict(submitted_version=person.pk, confirm="on", decision="approved"))
+        self.assertEqual(decide_request(self.owner, application.pk, "accept").agreement.current_terms.permitted_occupants,
+            [{"full_name": person.full_name, "relationship": "Spouse"}])
 
     def test_two_roommates_require_distinct_ids_and_both_reviews(self):
         ListingRevision.objects.filter(pk=self.revision.pk).update(maximum_occupants=3)

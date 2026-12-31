@@ -125,7 +125,7 @@ def verification_document(request, pk):
         document = submission.document.open("rb")
     except OSError:
         raise Http404
-    preview = request.GET.get("preview") == "1" and Path(submission.document.name).suffix.lower() in (".jpg", ".jpeg", ".png")
+    preview = request.GET.get("preview") == "1" and Path(submission.document.name).suffix.lower() in (".jpg", ".jpeg", ".png", ".pdf")
     response = FileResponse(
         document, as_attachment=not preview,
         filename="identity-document" + Path(submission.document.name).suffix,

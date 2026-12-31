@@ -17,7 +17,7 @@ class Command(BaseCommand):
                 result = activate_scheduled(pk)
             except ValidationError:
                 counts["skipped"] += 1
-                self.stderr.write(f"Agreement #{pk} requires review; no transition was applied.")
+                self.stderr.write(f"Agreement #AG{pk} requires review; no transition was applied.")
             else:
                 if result:
                     counts[result] += 1

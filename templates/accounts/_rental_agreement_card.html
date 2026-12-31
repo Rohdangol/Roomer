@@ -9,7 +9,7 @@
 <div class="rental-agreement-content">
 <div><h2>{{ terms.listing_snapshot.title }}</h2><span>{{ agreement.get_status_display }}</span></div>
 <p class="owner-location">{{ terms.listing_snapshot.locality }}{% if terms.listing_snapshot.locality %}, {% endif %}{{ terms.listing_snapshot.city }}</p>
-<p>Agreement #{{ agreement.pk }} · Version {{ terms.version }}</p>
+<p>Agreement #{{ agreement.display_id }} · Version {{ terms.version }}</p>
 <p>Tenant: {{ terms.tenant_snapshot.full_name|default:'Name not provided' }} · Owner: {{ terms.owner_snapshot.full_name|default:'Name not provided' }}</p>
 <p class="owner-agreement-rent">Rs {{ terms.monthly_rent }}/month</p>
 <div class="owner-agreement-bottom"><p>{{ terms.start_date }} – {{ terms.end_date|default:'End date needed' }} ({% if agreement.workflow_version == 1 %}exclusive, legacy{% else %}inclusive{% endif %})</p>

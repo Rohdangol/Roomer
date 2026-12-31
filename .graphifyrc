@@ -1,0 +1,10 @@
+# Graphify project settings for Roomer (read by extract, update, query and hooks).
+# Graph building is local-only: code is parsed with tree-sitter AST; no LLM backend
+# or API key is configured. Use `graphify extract . --code-only` / `graphify update .`.
+
+# Keep query answers small to reduce token usage.
+query_budget=1500
+query_depth=2
+
+# Prefer code nodes over documentation nodes in query results.
+demote_docs=true

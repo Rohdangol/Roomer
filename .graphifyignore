@@ -1,0 +1,75 @@
+# Graphify ignore rules for Roomer.
+# .gitignore is honored too; this file can only exclude more, never re-include.
+# Generated graph artifacts stay local and must never be indexed.
+
+# Graph output / tooling
+graphify-out/
+.graphify_cache/
+.graphify_labels.json
+.graphify_labels.json.sig
+.graphify_root
+.graphify_ast_cache/
+
+# VCS, editors, virtual environments, dependencies
+.git/
+.codex/
+.vscode/
+.idea/
+venv/
+.venv/
+env/
+node_modules/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets and environment files
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*
+secrets*
+*secret*.json
+
+# Uploaded media and private identity documents
+media/
+private_identity/
+staticfiles/
+
+# Local databases, dumps, logs, temporary files
+*.sqlite3
+*.sqlite3-journal
+*.db
+*.sql
+*.dump
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# Generated assets, reports and binary documents
+reports/
+*.zip
+*.docx
+*.drawio
+*.pdf
+*.ai
+*.psd
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.ico
+*.heic
+*.mp4
+*.mov

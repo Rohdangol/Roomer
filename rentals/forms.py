@@ -4,10 +4,13 @@ from django import forms
 from django.utils import timezone
 
 from accounts.profile_forms import TenantIdentityForm
-from .models import RoommateSubmission
+from .models import RentalRequest, RoommateSubmission
 
 
 class RoommateForm(TenantIdentityForm):
+    relationship = forms.ChoiceField(choices=(("", "Select relationship"), ("Spouse", "Spouse"),
+        ("Parent", "Parent"), ("Sibling", "Sibling"), ("Friend", "Friend"), ("Other", "Other")))
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # Every displayed row is mandatory, including rows cloned from empty_form.
@@ -23,7 +26,8 @@ class RoommateForm(TenantIdentityForm):
 
 class RentalRequestForm(forms.Form):
     preferred_move_in = forms.DateField(label="Preferred Move-in Date", widget=forms.DateInput(attrs={"type": "date"}))
-    sharing = forms.ChoiceField(label="Will you be sharing the room?", choices=(("", "Choose"), ("yes", "Yes"), ("no", "No")))
+    occupant_group = forms.ChoiceField(label="Who will be living with you?", choices=RentalRequest.OccupantGroup.choices,
+        widget=forms.RadioSelect)
     message = forms.CharField(label="Message to Owner", widget=forms.Textarea(attrs={"rows": 4}))
     confirm = forms.BooleanField(label="I confirm that I want to send this rental request.")
 
@@ -32,16 +36,20 @@ class RentalRequestForm(forms.Form):
         for field in self.fields.values():
             field.error_messages["required"] = "Complete the marked field."
         self.fields["preferred_move_in"].widget.attrs["min"] = max(timezone.localdate(), listing.published_revision.available_from).isoformat()
-        if not listing.published_revision.roommates_allowed:
-            del self.fields["sharing"]
+        choices = [("just_me", "Just me")]
+        if listing.published_revision.maximum_occupants > 1:
+            choices.append(("family", "Family"))
+            if listing.published_revision.roommates_allowed:
+                choices.append(("roommates", "Roommate(s)"))
+        self.fields["occupant_group"].choices = choices
 
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("sharing") != "yes":
-            if self.data.get("sharing") == "yes" or any(key.startswith("mates-") for key in self.data) or self.files:
-                raise forms.ValidationError("Roommate details require an eligible listing and a Yes answer.")
+        if cleaned.get("occupant_group") not in ("family", "roommates"):
+            if any(key.startswith("mates-") for key in self.data) or self.files:
+                raise forms.ValidationError("Additional occupant details require Family or Roommate(s).")
         elif self.data.get("permission") != "yes":
-            raise forms.ValidationError("Confirm each roommate's permission.")
+            raise forms.ValidationError("Confirm each occupant's permission.")
         return cleaned
 
 

@@ -3,7 +3,7 @@
 <article class="admin-agreement-card rental-card">
     {% include 'accounts/_agreement_photo.html' %}
     <div class="admin-agreement-summary">
-        <div class="admin-agreement-heading"><h3>Agreement #AG{{ agreement.pk }}</h3><span>{{ agreement.get_status_display }}</span></div>
+        <div class="admin-agreement-heading"><h3>Agreement #{{ agreement.display_id }}</h3><span>{{ agreement.get_status_display }}</span></div>
         <div class="admin-agreement-property"><p>Property:</p><h3>{{ terms.listing_snapshot.title|default:'Property details unavailable' }}</h3><p class="admin-agreement-location"><img src="{% static 'accounts/images/location.png' %}" width="16" height="16" alt="">{{ terms.listing_snapshot.locality }}{% if terms.listing_snapshot.locality and terms.listing_snapshot.city %}, {% endif %}{{ terms.listing_snapshot.city }}</p></div>
         <dl class="admin-agreement-parties"><div><dt>Tenant</dt><dd>{{ terms.tenant_snapshot.full_name|default:'Name not provided' }}</dd></div><div><dt>Owner</dt><dd>{{ terms.owner_snapshot.full_name|default:'Name not provided' }}</dd></div></dl>
         <dl><dt>Duration{% if agreement.workflow_version == 1 %} (exclusive end, legacy){% endif %}</dt><dd>{{ terms.start_date|date:'M j, Y'|default:'Start date needed' }} &ndash; {{ terms.end_date|date:'M j, Y'|default:'End date needed' }}</dd></dl>

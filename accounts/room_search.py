@@ -28,7 +28,8 @@ class RoomSearchForm(forms.Form):
     radius = forms.TypedChoiceField(required=False, coerce=int, empty_value=2, choices=[(1, "1 km"), (2, "2 km"), (5, "5 km")], label="Nearby radius", initial=2)
     max_budget = forms.DecimalField(required=False, min_value=0, max_digits=12, decimal_places=2, label="Maximum monthly budget (NPR)")
     room_type = forms.ChoiceField(required=False, choices=[("", "Any room type"), *RoomType.choices], label="Room Type", widget=forms.RadioSelect)
-    roommates_allowed = forms.BooleanField(required=False, label="Roommates allowed")
+    roommates_allowed = forms.ChoiceField(required=False, choices=[("yes", "Yes"), ("no", "No")],
+        label="Roommates allowed", widget=forms.RadioSelect)
     furnishing = forms.ChoiceField(required=False, choices=[("", "Any furnishing"), *Furnishing.choices], label="Furnishing", widget=forms.RadioSelect)
     amenities = forms.ModelMultipleChoiceField(required=False, queryset=Amenity.objects.all(), widget=forms.CheckboxSelectMultiple)
 
@@ -48,8 +49,9 @@ def search_rooms(filters, tenant=None):
         rooms = rooms.annotate(is_saved=Exists(SavedRoom.objects.filter(tenant=tenant, listing_id=OuterRef("pk"))))
     if filters.get("latitude") is not None and filters.get("longitude") is not None:
         rooms = rooms_within_radius(rooms, filters["latitude"], filters["longitude"], filters.get("radius") or 2)
-    if filters.get("roommates_allowed"):
-        rooms = rooms.filter(published_revision__roommates_allowed=True)
+    roommate_choice = filters.get("roommates_allowed")
+    if roommate_choice in ("yes", "no"):
+        rooms = rooms.filter(published_revision__roommates_allowed=roommate_choice == "yes")
     query = filters.get("q")
     has_point = filters.get("latitude") is not None and filters.get("longitude") is not None
     if query and not has_point and not (filters.get("area") and normalized_location(query) == normalized_location(filters["area"])):

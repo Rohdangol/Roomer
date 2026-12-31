@@ -1,0 +1,5 @@
+{% extends 'accounts/base_role.html' %}
+{% block title %}Verify Government ID | Roomer{% endblock %}
+{% block body_class %}roomer-public tenant-home-page tenant-profile-page{% endblock %}
+{% block css_scope %}roomer-core css-tenant-home css-tenant-profile css-tenant-requests{% endblock %}
+{% block content %}<div class="requests-content"><a class="request-back" href="{% url 'accounts:room_details' listing.pk %}">Back to Room</a><h1>Verify Government ID</h1>{% include 'accounts/_request_identity.html' %}</div>{% endblock %}

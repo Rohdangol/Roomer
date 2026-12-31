@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404, HttpResponseForbidden
+from django.shortcuts import get_object_or_404
 from mimetypes import guess_type
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
@@ -12,6 +13,36 @@ from django.views.decorators.http import require_http_methods
 from preferences.models import TenantPreference
 from preferences.services import save_tenant_preference
 from .profile_forms import PersonalInformationForm, ProfilePictureForm, TextOnlyPreferenceForm, TenantIdentityForm
+
+
+@login_required(login_url="accounts:login")
+@require_http_methods(["GET", "POST"])
+def request_identity(request, pk):
+    from listings.services import tenant_readable_listings
+    from .models import TenantIdentityAttempt
+    from .verification_services import submit_tenant_identity
+
+    if not request.user.is_active or request.user.is_staff or request.user.role != "tenant":
+        return HttpResponseForbidden("This page is available to active tenants only.")
+    listing = get_object_or_404(tenant_readable_listings(request.user), pk=pk)
+    identity = TenantIdentityAttempt.objects.filter(user=request.user).first()
+    if identity and identity.status == "approved":
+        return redirect("accounts:request_create", pk=pk)
+    form = TenantIdentityForm(request.POST if request.method == "POST" else None,
+        request.FILES if request.method == "POST" else None,
+        instance=TenantIdentityAttempt(user=request.user))
+    if request.method == "POST" and identity and identity.status == "pending":
+        return HttpResponseForbidden("Your ID is awaiting Admin approval.")
+    if request.method == "POST" and form.is_valid():
+        try:
+            submit_tenant_identity(request.user, form.cleaned_data)
+        except ValidationError as error:
+            form.add_error(None, error.messages)
+        else:
+            messages.success(request, "Identity submitted for Admin review. You can apply once it is approved.")
+            return redirect("accounts:room_details", pk=pk)
+    template = "accounts/_request_identity.html" if request.headers.get("X-Requested-With") == "XMLHttpRequest" else "accounts/request_identity.html"
+    return render(request, template, {"identity": identity, "identity_form": form, "listing": listing})
 
 
 @login_required(login_url="accounts:login")

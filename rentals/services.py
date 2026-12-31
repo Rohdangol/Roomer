@@ -52,41 +52,56 @@ def roommate_transaction():
 
 def save_roommate(form, application, uploads, previous=None):
     if not form.is_valid() or form.instance.pk:
-        raise ValidationError("Complete all roommate details.")
+        raise ValidationError("Complete all occupant details.")
     submission = form.save(commit=False)
     # A single ID cannot occupy two places on the same request.
     others = application.current_roommates()
     if previous:
         others = others.exclude(pk=previous.pk)
     if others.filter(document_type=submission.document_type, document_number__iexact=submission.document_number).exists():
-        raise ValidationError("Each roommate must have a different ID on this request.")
+        raise ValidationError("Each occupant must have a different ID on this request.")
     submission.application = application
     submission.previous = previous
     uploads.extend([submission.front_document, submission.back_document])
     submission.save()
 
 
-def submit_request(actor, listing_id, *, preferred_move_in, message, roommates=(), consent=False, total_occupancy=None):
+def submit_request(actor, listing_id, *, preferred_move_in, message, roommates=(), consent=False, total_occupancy=None,
+        occupant_group=None):
     require_tenant(actor)
+    occupant_group = occupant_group or ("roommates" if roommates else "just_me")
     count = 1 + len(roommates)
     if total_occupancy is not None and total_occupancy != count:
-        raise ValidationError("Occupancy must match the declared roommates.")
+        raise ValidationError("Occupancy must match the declared occupants.")
+    if occupant_group not in RentalRequest.OccupantGroup.values or bool(roommates) != (occupant_group != "just_me"):
+        raise ValidationError("Choose who will live with you and provide their details.")
+    if occupant_group == "family" and (len(roommates) != 1 or roommates[0].cleaned_data.get("relationship") != "Spouse"):
+        raise ValidationError("Family requests can include one spouse only.")
+    if occupant_group == "roommates" and any(form.cleaned_data.get("relationship") == "Spouse" for form in roommates):
+        raise ValidationError("Select Family when applying with a spouse.")
     if roommates and consent is not True:
-        raise ValidationError("Each roommate must give permission.")
+        raise ValidationError("Each additional occupant must give permission.")
     with roommate_transaction() as uploads:
-        return _submit_locked(actor, listing_id, preferred_move_in, count, message, roommates, uploads)
+        return _submit_locked(actor, listing_id, preferred_move_in, count, message, roommates, uploads, occupant_group)
 
 
-def _submit_locked(actor, listing_id, preferred_move_in, total_occupancy, message, roommates, uploads):
+def _submit_locked(actor, listing_id, preferred_move_in, total_occupancy, message, roommates, uploads, occupant_group):
+    from accounts.models import TenantIdentityAttempt
+
     # All listing decisions lock this row first, serializing applications and availability changes.
     listing = RoomListing.objects.select_for_update().get(pk=listing_id)
+    # An upload alone is insufficient: only an Admin-approved tenant ID permits a request.
+    if not TenantIdentityAttempt.objects.filter(user=actor, status="approved").exists():
+        raise ValidationError("Your government ID must be approved by Admin before sending a rental request.")
     validate_request_listing(listing, preferred_move_in, total_occupancy)
-    if roommates and not listing.published_revision.roommates_allowed:
+    # The listing's roommate rule applies to friends/roommates; family is limited by capacity.
+    if occupant_group == "roommates" and not listing.published_revision.roommates_allowed:
         raise ValidationError("This listing does not allow roommates.")
     if RentalRequest.objects.filter(tenant=actor, listing=listing, status__in=["pending", "accepted"]).exists():
         raise ValidationError("You already have a pending or accepted request for this listing.")
     application = RentalRequest(tenant=actor, listing=listing, listing_revision=listing.published_revision,
-        preferred_move_in=preferred_move_in, total_occupancy=total_occupancy, message=message, roommate_consent=bool(roommates))
+        preferred_move_in=preferred_move_in, total_occupancy=total_occupancy, occupant_group=occupant_group,
+        message=message, roommate_consent=bool(roommates))
     application.full_clean()
     application.save()
     for form in roommates:
@@ -155,9 +170,9 @@ def review_roommate(actor, submission, decision, reason):
         raise ValidationError("Choose a decision and provide a reason for rejection.")
     RoommateReview.objects.create(submission=current, reviewer=actor, decision=decision,
         reason=reason.strip() if decision == "rejected" else "")
-    create_notification(application.tenant, f"Roommate ID {decision}", f"Open request #{application.pk} for details.")
+    create_notification(application.tenant, f"Occupant ID {decision}", f"Open request #{application.pk} for details.")
     if all(person.status == "approved" for person in application.current_roommates()):
-        create_notification(application.listing.owner, "Roommates verified", f"Request #{application.pk} is ready for your decision.")
+        create_notification(application.listing.owner, "Occupants verified", f"Request #{application.pk} is ready for your decision.")
 
 
 def correct_roommate(actor, submission, form, consent):

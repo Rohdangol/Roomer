@@ -1,0 +1,17 @@
+{% load static %}
+{% if identity.status == 'pending' %}
+<p role="status">Your ID is awaiting Admin approval.</p>
+{% else %}
+<p>Submit your government ID for Admin approval before sending a rental request.</p>
+{% if identity.status == 'rejected' %}<p class="identity-rejection" role="alert">Rejection reason: {{ identity.rejection_reason }}</p>{% endif %}
+<form class="identity-preparation request-identity-form" method="post" enctype="multipart/form-data" action="{% url 'accounts:request_identity' listing.pk %}">
+    {% csrf_token %}
+    {{ identity_form.non_field_errors }}
+    <fieldset class="identity-document-choice"><legend>Select Document</legend><div class="identity-document-types">{% for option in identity_form.document_type %}{% if option.data.value %}<label for="{{ option.id_for_label }}">{{ option.tag }}<span>{{ option.choice_label }}</span></label>{% endif %}{% endfor %}</div>{{ identity_form.document_type.errors }}</fieldset>
+    <div class="identity-details-grid"><div class="identity-detail-field"><label for="{{ identity_form.document_number.id_for_label }}">Document Identification Number</label>{{ identity_form.document_number }}{{ identity_form.document_number.errors }}</div><div class="identity-detail-field">{{ identity_form.issued_date.label_tag }}{{ identity_form.issued_date }}{{ identity_form.issued_date.errors }}</div></div>
+    <p class="help-text">AD dates only; no automatic BS conversion.</p>
+    <div class="identity-upload-grid">{% for field in identity_form %}{% if field.name == 'front_document' or field.name == 'back_document' %}<div class="identity-upload-placeholder"><img class="identity-camera-icon" src="{% static 'accounts/images/camera.png' %}" width="40" height="40" alt="">{{ field.label_tag }}<p>JPEG or PNG, up to 5 MB per side</p>{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}</div>
+    <div class="identity-actions"><button type="submit">Submit for Admin Review</button></div>
+</form>
+{% endif %}
+<p><a href="{% url 'accounts:tenant_profile' %}">Open Profile page</a></p>

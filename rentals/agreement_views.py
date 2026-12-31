@@ -45,8 +45,9 @@ def agreement_list(request, role="tenant"):
     query = request.GET.get("q", "").strip()[:150] if role == "admin" else ""
     if query:
         condition = Q(current_terms__tenant_snapshot__full_name__icontains=query) | Q(current_terms__owner_snapshot__full_name__icontains=query)
-        if query.isdecimal():
-            condition |= Q(pk=int(query))
+        agreement_number = query.removeprefix("#").upper().removeprefix("AG")
+        if agreement_number.isdecimal():
+            condition |= Q(pk=int(agreement_number))
         records = records.filter(condition)
     # These are presentation buckets only; stored workflow states remain precise.
     groups = {
@@ -82,6 +83,10 @@ def visible_terms(agreement, user):
 @login_required(login_url="accounts:login")
 @require_GET
 def agreement_detail(request, pk, role="tenant", version=None):
+    return render_agreement_detail(request, pk, role, version)
+
+
+def render_agreement_detail(request, pk, role="tenant", version=None, edit_form=None, expected_terms_id=None):
     response = agreement_access(request, role)
     if response:
         return response
@@ -116,6 +121,17 @@ def agreement_detail(request, pk, role="tenant", version=None):
         except ValidationError as error:
             context["can_send"] = False
             context["send_blocker"] = " ".join(error.messages)
+    if context["can_edit"]:
+        names = ("monthly_rent", "security_deposit", "payment_due_day", "start_date", "end_date", "additional_terms")
+        if edit_form is None:
+            edit_form = AgreementTermsForm(initial={name: getattr(terms, name) for name in names})
+        edit_form.fields["start_date"].widget.attrs["min"] = max(
+            local_today(), agreement_availability(terms)).isoformat()
+        context["edit_form"] = edit_form
+        context["expected_terms_id"] = expected_terms_id if expected_terms_id is not None else terms.pk
+        if edit_form.is_bound:
+            # A failed save must not offer consent for the previously saved terms.
+            context["can_send"] = False
     if role in ("owner", "tenant"):
         from accounts.models import OwnerVerification, TenantIdentityAttempt
         # Badges describe actual identity approval, never inferred from agreement consent.
@@ -139,6 +155,8 @@ def agreement_prepare(request, pk):
     agreement = RentalAgreement.objects.filter(rental_request=application).select_related("current_terms").first()
     if agreement and (agreement.workflow_version != 2 or agreement.status not in ("draft", "changes_requested")):
         return redirect("accounts:owner_agreement_details", pk=agreement.pk)
+    if request.method == "GET" and agreement:
+        return redirect("accounts:owner_agreement_details", pk=agreement.pk)
     names = ("monthly_rent", "security_deposit", "payment_due_day", "start_date", "end_date", "additional_terms")
     terms = agreement.current_terms if agreement else None
     initial = {name: getattr(terms, name) for name in names} if terms else {
@@ -160,6 +178,9 @@ def agreement_prepare(request, pk):
         else:
             messages.success(request, "Agreement terms saved. Review and send this version to the Tenant.")
             return redirect("accounts:owner_agreement_details", pk=agreement.pk)
+    if agreement:
+        return render_agreement_detail(request, agreement.pk, "owner", edit_form=form,
+            expected_terms_id=request.POST.get("terms_id", "") if request.method == "POST" else terms.pk)
     return render(request, "accounts/agreement_prepare.html", {"form": form, "application": application, "terms": terms,
         "expected_terms_id": request.POST.get("terms_id", "") if request.method == "POST" else (terms.pk if terms else "")})
 
@@ -208,7 +229,7 @@ def agreement_download(request, pk, role="tenant"):
         raise Http404
     # Render the binding immutable version only; no public media file or guessed path exists.
     response = render(request, "accounts/agreement_document.html", {"agreement": agreement, "terms": agreement.current_terms, "document_download": True})
-    response["Content-Disposition"] = f'attachment; filename="agreement-{agreement.pk}.html"'
+    response["Content-Disposition"] = f'attachment; filename="agreement-{agreement.display_id}.html"'
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
     return response

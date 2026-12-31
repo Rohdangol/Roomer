@@ -9,4 +9,4 @@
 {% block scripts %}<script src="{% static 'accounts/agreement_send_modal.js' %}" defer></script>{% endblock %}
 {% block agreement_back %}<a class="request-back" href="{% url 'accounts:my_agreements' %}">&larr; Back to Agreements</a>{% endblock %}
 {% block agreement_listing_link %}{% if can_view_room %}<a class="owner-agreement-view-listing" href="{% url 'accounts:room_details' agreement.listing_id %}">View Room</a>{% else %}<p class="owner-agreement-version">Room is no longer publicly available. These agreed details remain available.</p>{% endif %}{% endblock %}
-{% block agreement_review_heading %}{% if can_download %}Download your agreement.{% elif can_confirm %}Review the full agreement before confirming or requesting changes.{% else %}Agreement history{% endif %}{% endblock %}
+{% block agreement_review_heading %}{% if can_download %}Download your agreement.{% elif can_confirm %}Review the full agreement before confirming or requesting changes.{% else %}Agreement status{% endif %}{% endblock %}

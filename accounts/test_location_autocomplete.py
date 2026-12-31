@@ -57,7 +57,7 @@ class AutocompleteChecks(TestCase):
             self.assertFalse(response.context["form"].errors)
             self.assertFalse(response.context["show_recommendations"])
 
-    def test_selection_survives_onboarding_without_saving_search_coordinates(self):
+    def test_selection_survives_onboarding_with_saved_search_coordinates(self):
         home = reverse("accounts:tenant")
         response = self.client.get(home, {**self.place, "search": "1"})
         self.assertTrue(response.context["show_preferences"])
@@ -72,7 +72,8 @@ class AutocompleteChecks(TestCase):
         parameters = parse_qs(urlsplit(response.url).query)
         self.assertEqual(parameters["latitude"], [self.place["latitude"]])
         preference = TenantPreference.objects.get(tenant=self.tenant)
-        self.assertIsNone(preference.latitude)
+        self.assertEqual(str(preference.latitude), self.place["latitude"])
+        self.assertEqual(str(preference.longitude), self.place["longitude"])
         original = preference.preferred_location
         new_place = signed_place({"label": "Sanepa, Lalitpur", "latitude": 27.68, "longitude": 85.30})
         response = self.client.get(home, {**new_place, "search": "1"})

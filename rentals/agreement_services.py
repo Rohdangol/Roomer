@@ -18,7 +18,7 @@ def local_today():
 
 def notify_parties(agreement, event):
     for recipient in (agreement.tenant, agreement.owner):
-        create_notification(recipient, f"Agreement {event}", f"Agreement #{agreement.pk}, version {agreement.current_terms.version}, has been {event}.")
+        create_notification(recipient, f"Agreement {event}", f"Agreement #{agreement.display_id}, version {agreement.current_terms.version}, has been {event}.")
 
 
 def scoped_agreements(actor):
@@ -91,11 +91,13 @@ def verified_occupants(agreement):
     # Historical requests recorded a total only. Never invent identities for them.
     if not people and not application.roommate_consent:
         return []
-    if not agreement.listing.published_revision.roommates_allowed or not application.listing_revision.roommates_allowed:
+    # Family remains permitted by capacity even when a listing disallows roommates.
+    if application.occupant_group == "roommates" and (
+            not agreement.listing.published_revision.roommates_allowed or not application.listing_revision.roommates_allowed):
         raise ValidationError("This listing no longer permits roommates.")
     if not application.roommate_consent or len(people) + 1 != application.total_occupancy or any(
             person.status != "approved" for person in people):
-        raise ValidationError("All declared roommates must be verified before acceptance.")
+        raise ValidationError("All declared occupants must be verified before acceptance.")
     return [{"full_name": person.full_name, "relationship": person.relationship} for person in people]
 
 
@@ -199,7 +201,7 @@ def send_agreement(actor, agreement_id, terms_id):
     AgreementTerms.objects.filter(pk=terms.pk).update(sent_at=now, owner_accepted_at=now)
     agreement.status = "awaiting_tenant"
     agreement.save(update_fields=["status"])
-    create_notification(agreement.tenant, "Agreement ready for confirmation", f"Review agreement #{agreement.pk}, version {terms.version}, in My Agreements.")
+    create_notification(agreement.tenant, "Agreement ready for confirmation", f"Review agreement #{agreement.display_id}, version {terms.version}, in My Agreements.")
     return agreement
 
 
@@ -215,11 +217,11 @@ def confirm_agreement(actor, agreement_id, terms_id):
     AgreementTerms.objects.filter(pk=terms.pk).update(tenant_accepted_at=timezone.now())
     agreement.status = "pending_admin"
     agreement.save(update_fields=["status"])
-    create_notification(agreement.owner, "Agreement confirmed by Tenant", f"Agreement #{agreement.pk}, version {terms.version}, awaits Admin approval.")
+    create_notification(agreement.owner, "Agreement confirmed by Tenant", f"Agreement #{agreement.display_id}, version {terms.version}, awaits Admin approval.")
     from django.contrib.auth import get_user_model
     for reviewer in get_user_model().objects.filter(is_active=True, is_staff=True):
         if reviewer.has_perms(AGREEMENT_REVIEW_PERMISSIONS):
-            create_notification(reviewer, "Agreement awaiting approval", f"Review agreement #{agreement.pk}, version {terms.version}.")
+            create_notification(reviewer, "Agreement awaiting approval", f"Review agreement #{agreement.display_id}, version {terms.version}.")
     return agreement
 
 
@@ -235,7 +237,7 @@ def request_agreement_changes(actor, agreement_id, terms_id, reason):
     AgreementReview.objects.create(terms=terms, reviewer=actor, decision="tenant_changes", reason=reason)
     agreement.status = "changes_requested"
     agreement.save(update_fields=["status"])
-    create_notification(agreement.owner, "Agreement changes requested", f"Review the Tenant's explanation for agreement #{agreement.pk}, version {terms.version}.")
+    create_notification(agreement.owner, "Agreement changes requested", f"Review the Tenant's explanation for agreement #{agreement.display_id}, version {terms.version}.")
     return agreement
 
 

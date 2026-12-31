@@ -11,9 +11,10 @@
     <h1>Rental Agreement</h1>
     {% block agreement_availability %}{% endblock %}
     {# Future blocks require an owned agreement and authorized participant/room data. #}
-    {% block agreement_metadata %}<dl class="owner-agreement-metadata"><div><dt>Agreement ID:</dt><dd>#Agg{{ agreement.pk }}</dd></div><div><dt>Created on:</dt><dd>{{ agreement.created_at|date:'M j, Y' }}</dd></div><div><dt>Agreement Status</dt><dd><span class="owner-agreement-state">{{ agreement.get_status_display }}</span></dd></div></dl>
+    {% block agreement_metadata %}<dl class="owner-agreement-metadata"><div><dt>Agreement ID:</dt><dd>#{{ agreement.display_id }}</dd></div><div><dt>Created on:</dt><dd>{{ agreement.created_at|date:'M j, Y' }}</dd></div><div><dt>Agreement Status</dt><dd><span class="owner-agreement-state">{{ agreement.get_status_display }}</span></dd></div></dl>
     <p class="owner-agreement-version">Version {{ terms.version }}{% if not current_version %} &middot; Historical version &middot; <a href="{{ detail_url }}">View current agreement</a>{% endif %}</p>
     {% if agreement.workflow_version == 1 %}<p class="agreement-legacy-notice">Legacy agreement: original dates and consent records are preserved. No Admin approval has been inferred.</p>{% endif %}{% endblock %}
+    {% if edit_form %}{% include 'accounts/_owner_agreement_form.html' %}{% endif %}
     <section aria-label="Requested room">
         {% block agreement_room %}<article class="owner-agreement-room">
             {% include 'accounts/_agreement_photo.html' %}
@@ -40,6 +41,6 @@
     <section class="agreement-detail-section" aria-labelledby="agreement-confirmation-title"><h2 id="agreement-confirmation-title">Agreement Confirmation</h2>
         {% block agreement_confirmation %}<dl class="agreement-confirmations"><div><dt>Prepared by</dt><dd>{{ terms.owner_snapshot.full_name|default:'Owner' }}<br><time datetime="{{ terms.prepared_at|date:'c' }}">{{ terms.prepared_at|date:'M j, Y' }}</time></dd></div><div><dt>Approved by</dt><dd>{% if terms.approved_at %}{{ terms.approved_by.full_name|default:'Admin reviewer' }}<br><time datetime="{{ terms.approved_at|date:'c' }}">{{ terms.approved_at|date:'M j, Y' }}</time>{% else %}Not yet approved{% endif %}</dd></div></dl>{% endblock %}
     </section>
-    <section class="agreement-review-section"><h2>{% block agreement_review_heading %}{% if send_blocker %}Complete the agreement before sending{% elif can_send %}Review all agreement details before sending them to the tenant.{% else %}Agreement status and history{% endif %}{% endblock %}</h2>{% include 'accounts/_agreement_actions.html' %}</section>
+    <section class="agreement-review-section"><h2>{% block agreement_review_heading %}{% if send_blocker %}Complete the agreement before sending{% elif can_send %}Review all agreement details before sending them to the tenant.{% else %}Agreement status{% endif %}{% endblock %}</h2>{% include 'accounts/_agreement_actions.html' %}</section>
 </div>
 {% endblock %}

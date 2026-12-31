@@ -70,11 +70,16 @@ def request_list(request, owner=False):
 def request_create(request, pk):
     require_tenant(request.user)
     listing = get_object_or_404(published_listings(), pk=pk)
+    from accounts.models import TenantIdentityAttempt
+    if not TenantIdentityAttempt.objects.filter(user=request.user, status="approved").exists():
+        messages.info(request, "Your government ID must be approved by Admin before sending a rental request.")
+        return redirect("accounts:request_identity", pk=pk)
     data = request.POST if request.method == "POST" else None
     # Even an empty FILES collection binds Django forms and triggers validation on GET.
     files = request.FILES if data is not None else None
     form = RentalRequestForm(data, files, listing=listing)
-    sharing = listing.published_revision.roommates_allowed and request.POST.get("sharing") == "yes"
+    occupant_group = request.POST.get("occupant_group") if data is not None else ""
+    sharing = occupant_group in ("family", "roommates")
     limit = listing.published_revision.maximum_occupants - 1
     Roommates = formset_factory(RoommateForm, extra=0, min_num=1, validate_min=True,
         max_num=limit, validate_max=True)
@@ -82,15 +87,17 @@ def request_create(request, pk):
     if sharing and (not mates.management_form.is_valid() or mates.initial_form_count() != 0
                     or not 1 <= mates.total_form_count() <= limit):
         # Recover a usable first row from a stale modal without accepting a partial request.
-        form.add_error(None, f"Enter between 1 and {limit} roommates." if limit > 1 else "Enter one roommate for this room.")
+        form.add_error(None, f"Enter between 1 and {limit} additional occupants." if limit > 1 else "Enter one additional occupant for this room.")
         mates = Roommates(prefix="mates")
+    if occupant_group == "family" and mates.total_form_count() != 1:
+        form.add_error(None, "Family requests can include one spouse only.")
     for person in mates:
         person.empty_permitted = False
     if data is not None and form.is_valid() and (not sharing or mates.is_valid()):
         try:
             application = submit_request(request.user, listing.pk, preferred_move_in=form.cleaned_data["preferred_move_in"],
                 message=form.cleaned_data["message"], roommates=mates.forms if sharing else (),
-                consent=request.POST.get("permission") == "yes")
+                consent=request.POST.get("permission") == "yes", occupant_group=form.cleaned_data["occupant_group"])
         except ValidationError as error:
             form.add_error(None, error.messages)
         except IntegrityError:

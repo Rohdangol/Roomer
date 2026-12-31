@@ -47,7 +47,7 @@ class ConsentWorkflowTests(ConsentFixture, TestCase):
         agreement = self.prepared(agreement)
         self.client.force_login(self.tenant)
         page = self.client.get(reverse("accounts:agreement_details", args=[agreement.pk]))
-        self.assertContains(page, "Clarify rent")
+        self.assertNotContains(page, "Clarify rent")
         self.assertNotContains(page, reverse("accounts:agreement_version", args=[agreement.pk, agreement.current_terms.version]))
         admin = self.reviewer()
         staff = User.objects.create_user(username="observer", email="observer@example.test", is_staff=True)
@@ -76,7 +76,7 @@ class ConsentWorkflowTests(ConsentFixture, TestCase):
         room_url = reverse("accounts:room_details", args=[self.listing.pk])
         save_room(self.tenant, self.listing.pk)
         self.assertContains(self.client.get(reverse("accounts:saved_rooms")), "Roommates allowed")
-        results = self.client.get(reverse("accounts:find_rooms"), {"roommates_allowed": "on"})
+        results = self.client.get(reverse("accounts:find_rooms"), {"roommates_allowed": "yes"})
         self.assertFalse(results.context["show_recommendations"])
         application = self.submit(preferred_move_in=available)
         self.assertContains(self.client.get(room_url), "View Request")
@@ -308,6 +308,7 @@ class LegacyMigrationTests(TransactionTestCase):
         from django.db import connection
         from django.db.migrations.executor import MigrationExecutor
         executor = MigrationExecutor(connection)
+        latest_rentals = [node for node in executor.loader.graph.leaf_nodes() if node[0] == "rentals"]
         target = ("rentals", "0002_agreementreview_alter_rentalagreement_options_and_more")
         executor.migrate([("rentals", "0001_initial")])
         try:
@@ -337,6 +338,7 @@ class LegacyMigrationTests(TransactionTestCase):
             type(agreement).objects.filter(pk=agreement.pk).update(current_terms=terms)
             executor = MigrationExecutor(connection)
             executor.migrate([target])
+            MigrationExecutor(connection).migrate(latest_rentals)
             record = RentalAgreement.objects.get(pk=agreement.pk)
             self.assertEqual(record.workflow_version, 1)
             self.assertEqual(record.status, "active")
@@ -346,4 +348,5 @@ class LegacyMigrationTests(TransactionTestCase):
             self.assertIsNone(record.current_terms.approved_at)
             self.assertEqual(AgreementReview.objects.count(), 0)
         finally:
-            MigrationExecutor(connection).migrate([target])
+            # Restore the schema expected by later test cases, including newer request fields.
+            MigrationExecutor(connection).migrate(latest_rentals)

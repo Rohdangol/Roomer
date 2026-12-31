@@ -1,64 +1,208 @@
-{% extends 'accounts/base_role.html' %}
-{% load static %}
-{% block title %}Tenant Home | Roomer{% endblock %}
-{% block body_class %}roomer-public tenant-home-page{% endblock %}
-{% block styles %}{% endblock %}
-{% block css_scope %}roomer-core css-amenity-choices css-location-autocomplete css-preference-onboarding css-tenant-home{% endblock %}
-{% block scripts %}<script src="{% static 'accounts/location_autocomplete.js' %}" defer></script><script src="{% static 'accounts/preference_onboarding.js' %}" defer></script><script src="{% static 'accounts/tenant_home.js' %}" defer></script><script src="{% static 'accounts/neighbourhood_modal.js' %}" defer></script>{% endblock %}
-{% block content %}
+{% extends 'accounts/base_role.html' %} {% load static %} {% block title
+%}Tenant Home | Roomer{% endblock %} {% block body_class %}roomer-public
+tenant-home-page{% endblock %} {% block styles %}{% endblock %} {% block
+css_scope %}roomer-core css-amenity-choices css-location-autocomplete
+css-preference-onboarding css-tenant-home{% endblock %} {% block scripts %}
+<script src="{% static 'accounts/location_autocomplete.js' %}" defer></script>
+<script src="{% static 'accounts/preference_onboarding.js' %}" defer></script>
+<script src="{% static 'accounts/tenant_home.js' %}" defer></script>
+<script src="{% static 'accounts/neighbourhood_modal.js' %}" defer></script>
+{% endblock %} {% block content %}
 <div class="tenant-home">
-    <section class="tenant-hero tenant-hero-photo" aria-labelledby="hero-title" style="--tenant-hero-image: url('{% static 'accounts/images/Tenant_hero.jpg' %}');">
-        <h1 id="hero-title">Find a place that<br>feels like home.</h1>
-        <p class="hero-intro">Discover rooms and flats that fit your budget, preferences, and lifestyle.</p>
-    </section>
-    <div class="tenant-search-panel">
-        <form class="location-search" data-location-search data-csrf="{{ csrf_token }}" data-location-url="{% url 'accounts:tenant_location_suggestions' %}" method="get" action="{% url 'accounts:tenant' %}">
-            <input type="hidden" name="search" value="1">{% include 'accounts/_search_point_fields.html' %}
-            <label class="search-label" for="location-query">Where do you want to live?</label>
-            <div class="search-controls">
-                <img class="search-location-icon" src="{% static 'accounts/images/location.png' %}" width="18" height="18" alt="">
-                <div class="location-autocomplete"><input id="location-query" name="q" type="search" maxlength="255" value="{{ query }}" placeholder="Where do you want to live?"></div>
-                <button type="submit">Search</button>
-            </div>
-        </form>
-    </div>
-    {% if location_lookup_message %}<div class="search-feedback" role="alert">{{ location_lookup_message }}{% for choice in location_choices %}<p><a href="{% url 'accounts:tenant' %}?{{ choice.query }}">{{ choice.label }}</a></p>{% endfor %}</div>{% endif %}
-    <div class="tenant-popular">
-        {% if neighbourhoods %}
-            <div class="popular-areas"><span>Popular:</span>{% for neighbourhood in neighbourhoods %}<a href="{% url 'accounts:tenant' %}?search=1&amp;area={{ neighbourhood.published_revision__locality|urlencode }}&amp;city={{ neighbourhood.published_revision__city|urlencode }}">{{ neighbourhood.published_revision__locality }}</a>{% endfor %}</div>
-        {% else %}<p class="hero-empty">Neighbourhood shortcuts will appear when rooms are published.</p>{% endif %}
-    </div>
-
-    {% if has_filter %}
-        <div class="search-feedback" role="status">Showing available rooms for <strong>{% if query %}{{ query }}{% else %}{{ area }}{% if city %}, {{ city }}{% endif %}{% endif %}</strong>. <a href="{% url 'accounts:tenant' %}">Clear search</a></div>
-    {% endif %}
-
-    <section class="rooms-section" aria-labelledby="recommended-title">
-        <div class="section-heading"><div><h2 id="recommended-title">Recommended Rooms</h2><p>Rooms matched to your saved preferences.</p></div><a class="section-disabled section-view-all" href="{% url 'accounts:find_rooms' %}?initial=preferences">View All &rarr;</a></div>
-        <div class="room-grid">
-            {% if not recommendation_preference %}<div class="empty-state"><h3>Complete your room preferences</h3><p>Save your preferences to prepare personalized room matches.</p><a href="{% url 'accounts:tenant' %}?search=1">Complete Preferences</a></div>
-            {% else %}{% for listing in recommended_rooms %}{% include 'accounts/_room_card.html' with listing=listing show_match=True %}{% empty %}<div class="empty-state"><h3>No available rooms to recommend</h3><p>Approved, available rooms will appear here when eligible listings are published.</p><a href="{% url 'accounts:find_rooms' %}">Find Rooms</a></div>{% endfor %}{% endif %}
+  <section
+    class="tenant-hero tenant-hero-photo"
+    aria-labelledby="hero-title"
+    style="
+      --tenant-hero-image: url(&quot;{% static &quot;accounts/images/Tenant_hero.jpg&quot; %}&quot;);
+    "
+  >
+    <h1 id="hero-title">Find a place that<br />feels like home.</h1>
+    <p class="hero-intro">
+      Discover rooms and flats that fit your budget, preferences, and lifestyle.
+    </p>
+  </section>
+  <div class="tenant-search-panel">
+    <form
+      class="location-search"
+      data-location-search
+      data-csrf="{{ csrf_token }}"
+      data-location-url="{% url 'accounts:tenant_location_suggestions' %}"
+      method="get"
+      action="{% url 'accounts:tenant' %}"
+    >
+      <input type="hidden" name="search" value="1" />{% include
+      'accounts/_search_point_fields.html' %}
+      <label class="search-label" for="location-query"
+        >Where do you want to live?</label
+      >
+      <div class="search-controls">
+        <img
+          class="search-location-icon"
+          src="{% static 'accounts/images/location.png' %}"
+          width="18"
+          height="18"
+          alt=""
+        />
+        <div class="location-autocomplete">
+          <input
+            id="location-query"
+            name="q"
+            type="search"
+            maxlength="255"
+            value="{{ query }}"
+            placeholder="Where do you want to live?"
+          />
         </div>
-    </section>
-
-    <div class="discovery-columns">
-        <section aria-labelledby="fresh-title">
-            <div class="section-heading"><div><h2 id="fresh-title">Fresh on Roomer</h2><p>Recently published rooms you might want to check out.</p></div><a class="section-disabled section-view-all" href="{% url 'accounts:find_rooms' %}?entry=fresh">View All &rarr;</a></div>
-            <div class="fresh-rooms">{% for listing in fresh_rooms %}{% include 'accounts/_room_card.html' with listing=listing compact=True %}{% empty %}<div class="empty-state"><p>No recently published rooms{% if has_filter %} match this location{% endif %}.</p></div>{% endfor %}</div>
-        </section>
-        <section class="home-neighbourhoods" aria-labelledby="neighbourhood-title">
-            <div class="section-heading"><div><h2 id="neighbourhood-title">Browse by Neighbourhood</h2><p>Explore areas with available rooms.</p></div><a class="section-disabled section-view-all" data-open-neighbourhoods href="{% url 'accounts:tenant' %}?browse=neighbourhoods">View All &rarr;</a></div>
-            <div class="home-neighbourhood-list">{% for neighbourhood in neighbourhoods %}<a class="home-neighbourhood-row" href="{% url 'accounts:tenant' %}?search=1&amp;area={{ neighbourhood.published_revision__locality|urlencode }}&amp;city={{ neighbourhood.published_revision__city|urlencode }}"><span><h3>{{ neighbourhood.published_revision__locality }}</h3></span><span class="home-neighbourhood-arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></a>{% empty %}<div class="empty-state"><p>Neighbourhoods will appear as available rooms are published.</p></div>{% endfor %}</div>
-        </section>
+        <button type="submit">Search</button>
+      </div>
+    </form>
+  </div>
+  {% if location_lookup_message %}
+  <div class="search-feedback" role="alert">
+    {{ location_lookup_message }}{% for choice in location_choices %}
+    <p>
+      <a href="{% url 'accounts:tenant' %}?{{ choice.query }}"
+        >{{ choice.label }}</a
+      >
+    </p>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="tenant-popular">
+    {% if neighbourhoods %}
+    <div class="popular-areas">
+      <span>Popular:</span>{% for neighbourhood in neighbourhoods %}<a
+        href="{% url 'accounts:tenant' %}?search=1&amp;area={{ neighbourhood.published_revision__locality|urlencode }}&amp;city={{ neighbourhood.published_revision__city|urlencode }}"
+        >{{ neighbourhood.published_revision__locality }}</a
+      >{% endfor %}
     </div>
+    {% else %}
+    <p class="hero-empty">
+      Neighbourhood shortcuts will appear when rooms are published.
+    </p>
+    {% endif %}
+  </div>
 
-    {% comment "Roommate section is deferred until later work." %}
-    <section class="roommate-banner" aria-labelledby="roommate-title">
-        <div><h2 id="roommate-title">Looking for someone to share a place with?</h2><p>Known-roommate requests are planned for the rental process. Roommate discovery is outside Roomer’s current scope.</p></div>
-        <button type="button" disabled>Find your Roommate <span class="action-note">Unavailable</span></button>
+  {% if has_filter %}
+  <div class="search-feedback" role="status">
+    Showing available rooms for
+    <strong
+      >{% if query %}{{ query }}{% else %}{{ area }}{% if city %}, {{ city }}{%
+      endif %}{% endif %}</strong
+    >. <a href="{% url 'accounts:tenant' %}">Clear search</a>
+  </div>
+  {% endif %}
+
+  <section class="rooms-section" aria-labelledby="recommended-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="recommended-title">Recommended Rooms</h2>
+        <p>Rooms matched to your saved preferences.</p>
+      </div>
+      <a
+        class="section-disabled section-view-all"
+        href="{% url 'accounts:find_rooms' %}?initial=preferences"
+        >View All &rarr;</a
+      >
+    </div>
+    <div class="room-grid">
+      {% if not recommendation_preference %}
+      <div class="empty-state">
+        <h3>Complete your room preferences</h3>
+        <p>Save your preferences to prepare personalized room matches.</p>
+        <a href="{% url 'accounts:tenant' %}?search=1">Complete Preferences</a>
+      </div>
+      {% else %}{% for listing in recommended_rooms %}{% include
+      'accounts/_room_card.html' with listing=listing show_match=True %}{% empty
+      %}
+      <div class="empty-state">
+        <h3>No available rooms to recommend</h3>
+        <p>
+          Approved, available rooms will appear here when eligible listings are
+          published.
+        </p>
+        <a href="{% url 'accounts:find_rooms' %}">Find Rooms</a>
+      </div>
+      {% endfor %}{% endif %}
+    </div>
+  </section>
+
+  <div class="discovery-columns">
+    <section aria-labelledby="fresh-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="fresh-title">Fresh on Roomer</h2>
+          <p>Recently published rooms you might want to check out.</p>
+        </div>
+        <a
+          class="section-disabled section-view-all"
+          href="{% url 'accounts:find_rooms' %}?entry=fresh"
+          >View All &rarr;</a
+        >
+      </div>
+      <div class="fresh-rooms">
+        {% for listing in fresh_rooms %}{% include 'accounts/_room_card.html'
+        with listing=listing compact=True %}{% empty %}
+        <div class="empty-state">
+          <p>
+            No recently published rooms{% if has_filter %} match this location{%
+            endif %}.
+          </p>
+        </div>
+        {% endfor %}
+      </div>
     </section>
-    {% endcomment %}
+    <section class="home-neighbourhoods" aria-labelledby="neighbourhood-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="neighbourhood-title">Browse by Neighbourhood</h2>
+          <p>Explore areas with available rooms.</p>
+        </div>
+        <a
+          class="section-disabled section-view-all"
+          data-open-neighbourhoods
+          href="{% url 'accounts:tenant' %}?browse=neighbourhoods"
+          >View All &rarr;</a
+        >
+      </div>
+      <div class="home-neighbourhood-list">
+        {% for neighbourhood in neighbourhoods %}<a
+          class="home-neighbourhood-row"
+          href="{% url 'accounts:tenant' %}?search=1&amp;area={{ neighbourhood.published_revision__locality|urlencode }}&amp;city={{ neighbourhood.published_revision__city|urlencode }}"
+          ><span><h3>{{ neighbourhood.published_revision__locality }}</h3></span
+          ><span class="home-neighbourhood-arrow" aria-hidden="true"
+            ><svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path d="M5 12h14m-6-6 6 6-6 6" /></svg></span></a
+        >{% empty %}
+        <div class="empty-state">
+          <p>Neighbourhoods will appear as available rooms are published.</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  {% comment "Roommate section is deferred until later work." %}
+  <section class="roommate-banner" aria-labelledby="roommate-title">
+    <div>
+      <h2 id="roommate-title">Looking for someone to share a place with?</h2>
+      <p>
+        Known-roommate requests are planned for the rental process. Roommate
+        discovery is outside Roomer’s current scope.
+      </p>
+    </div>
+    <button type="button" disabled>
+      Find your Roommate <span class="action-note">Unavailable</span>
+    </button>
+  </section>
+  {% endcomment %}
 </div>
-{% include 'accounts/_neighbourhood_modal.html' %}
-{% if show_preferences %}{% include 'accounts/_preference_onboarding.html' %}{% endif %}
-{% endblock %}
+{% include 'accounts/_neighbourhood_modal.html' %} {% if show_preferences %}{%
+include 'accounts/_preference_onboarding.html' %}{% endif %} {% endblock %}

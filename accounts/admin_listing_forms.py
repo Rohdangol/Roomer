@@ -24,4 +24,6 @@ class ListingDecisionForm(forms.Form):
         cleaned = super().clean()
         if cleaned.get("decision") == "rejected" and not cleaned.get("reason"):
             self.add_error("reason", "A rejection reason is required.")
+        elif cleaned.get("decision") == "approved":
+            cleaned["reason"] = ""
         return cleaned

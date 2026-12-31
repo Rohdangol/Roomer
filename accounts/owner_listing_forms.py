@@ -68,6 +68,8 @@ class OwnerListingForm(forms.ModelForm):
         self.fields["locality"].label = "Locality / Neighbourhood"
         self.fields["locality"].widget.attrs["placeholder"] = "e.g. Baneshwor"
         self.fields["locality"].help_text = "Used in Browse by Neighbourhood after approval."
+        if source is None and not self.is_bound:
+            self.initial["city"] = "Kathmandu"
         if source is not None:
             self.fields["photos"].required = False
             self.fields["remove_photos"] = forms.ModelMultipleChoiceField(
@@ -75,10 +77,16 @@ class OwnerListingForm(forms.ModelForm):
             self.fields["source_version"] = forms.CharField(widget=forms.HiddenInput,
                 initial=f"{source.pk}:{source.updated_at.isoformat()}")
             self.initial["amenities"] = list(source.amenity_links.values_list("amenity_id", flat=True))
-        for name in ("roommates_allowed", "cooking_allowed", "visitors_allowed", "smoking_allowed", "pets_allowed"):
+        self.fields["roommates_allowed"] = forms.TypedChoiceField(
+            label=self.fields["roommates_allowed"].label,
+            choices=(("", "Select Yes or No"), ("True", "Yes"), ("False", "No")),
+            coerce=lambda value: value == "True", widget=forms.Select)
+        for name in ("cooking_allowed", "visitors_allowed", "smoking_allowed", "pets_allowed"):
             self.fields[name] = forms.TypedChoiceField(label=self.fields[name].label,
                 choices=(("True", "Yes"), ("False", "No")), coerce=lambda value: value == "True",
                 widget=forms.RadioSelect)
+        if source is None and not self.is_bound:
+            self.initial["roommates_allowed"] = ""
         for name, minimum, maximum in (("latitude", -90, 90), ("longitude", -180, 180)):
             self.fields[name].min_value = minimum
             self.fields[name].max_value = maximum

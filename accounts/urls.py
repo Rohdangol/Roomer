@@ -32,6 +32,7 @@ urlpatterns = [
     path("tenant/agreements/<int:pk>/download/", rental_agreement_views.agreement_download, name="agreement_download"),
     path("tenant/requests/", rental_views.request_list, name="my_requests"),
     path("tenant/rooms/<int:pk>/request/", rental_views.request_create, name="request_create"),
+    path("tenant/rooms/<int:pk>/identity/", profile_views.request_identity, name="request_identity"),
     path("tenant/requests/<int:pk>/", rental_views.request_detail, name="request_details"),
     path("tenant/requests/<int:pk>/cancel/", rental_views.request_action, {"action": "cancel"}, name="request_cancel"),
     path("tenant/saved/", saved_views.saved_rooms, name="saved_rooms"),

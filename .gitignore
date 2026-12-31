@@ -84,3 +84,15 @@ desktop.ini
 *.bak
 *.swp
 *~
+
+# --------------------
+# Graphify (local knowledge graph artifacts)
+# Keep generated graph output local; do not commit it.
+# .graphifyignore and .graphifyrc are project config and stay tracked.
+# --------------------
+graphify-out/
+.graphify_cache/
+.graphify_labels.json
+.graphify_labels.json.sig
+.graphify_root
+.graphify_ast_cache/
