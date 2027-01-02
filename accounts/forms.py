@@ -11,9 +11,16 @@ from .models import OwnerVerification, User
 class OwnerVerificationForm(forms.ModelForm):
     class Meta:
         model = OwnerVerification
-        fields = ("document_type", "document")
-        labels = {"document_type": "Identity document", "document": "Document upload"}
-        help_texts = {"document": "Upload a clear JPG, PNG, or PDF, up to 5 MB."}
+        fields = ("document_type", "front_document", "back_document")
+        labels = {"document_type": "Identity document", "front_document": "Front Side", "back_document": "Back Side"}
+        widgets = {"front_document": forms.FileInput(attrs={"accept": "image/jpeg,image/png"}),
+                   "back_document": forms.FileInput(attrs={"accept": "image/jpeg,image/png"})}
+        help_texts = {"front_document": "JPEG or PNG, up to 5 MB.", "back_document": "JPEG or PNG, up to 5 MB."}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["front_document"].required = True
+        self.fields["back_document"].required = True
 
 
 class EmailLoginForm(forms.Form):

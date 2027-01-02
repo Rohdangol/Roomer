@@ -13,29 +13,27 @@
         {% if submission %}
             <p>Document: {{ submission.get_document_type_display }}</p>
             <p>Submitted: {{ submission.submitted_at }}</p>
-            <p><a href="{% url 'accounts:verification_document' submission.pk %}">Download your submitted document</a></p>
+            <p><a href="{% url 'accounts:owner_identity_document' submission.pk 'front' %}">Download front document</a>{% if submission.back_document %} &middot; <a href="{% url 'accounts:owner_identity_document' submission.pk 'back' %}">Download back document</a>{% else %} &middot; Back document was not collected for this earlier submission.{% endif %}</p>
         {% endif %}
         {% if submission.status == 'approved' %}
             <p>Your identity has been approved.</p>
             <p><a href="{% url 'home' %}">Continue to homepage</a></p>
         {% elif submission.status == 'pending' %}
-            <p>Your document is awaiting admin review. Please check back later.</p>
+            <p>Your documents are awaiting admin review. Please check back later.</p>
         {% else %}
             {% if submission.status == 'rejected' %}
                 <p class="error">Rejected: {{ submission.rejection_reason }}</p>
-                <p>You can submit a corrected document below.</p>
+                <p>You can submit corrected front and back documents below.</p>
             {% endif %}
             <form method="post" enctype="multipart/form-data" action="{% url 'accounts:verification' %}">
                 {% csrf_token %}
                 {% if form.non_field_errors %}<div class="error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-                {% for field in form %}
-                    <div class="field">
-                        {{ field.label_tag }}
-                        {{ field }}
-                        {% if field.help_text %}<p class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
-                        {% if field.errors %}<div class="error" id="{{ field.auto_id }}_error" role="alert">{{ field.errors }}</div>{% endif %}
-                    </div>
-                {% endfor %}
+                <div class="field">{{ form.document_type.label_tag }}{{ form.document_type }}{{ form.document_type.errors }}</div>
+                <div class="owner-id-sides">
+                    {% for field in form %}{% if field.name == 'front_document' or field.name == 'back_document' %}
+                    <div class="field">{{ field.label_tag }}{{ field }}{% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}{% if field.errors %}<div class="error" role="alert">{{ field.errors }}</div>{% endif %}</div>
+                    {% endif %}{% endfor %}
+                </div>
                 <button type="submit">Submit for review</button>
             </form>
         {% endif %}

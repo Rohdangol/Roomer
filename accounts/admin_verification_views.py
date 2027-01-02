@@ -123,8 +123,11 @@ def review(request, role, pk):
     submission.refresh_from_db()
     documents = []
     if role == "owner":
-        documents.append({"label": "Identity document", "url": reverse("accounts:verification_document", args=[pk]),
-            "preview": submission.document.name.lower().endswith((".jpg", ".jpeg", ".png"))})
+        for side in ("front", "back"):
+            file = getattr(submission, f"{side}_document")
+            if file:
+                documents.append({"label": side.title() + " document", "url": reverse("accounts:owner_identity_document", args=[pk, side]),
+                    "preview": file.name.lower().endswith((".jpg", ".jpeg", ".png"))})
     else:
         for side in ("front", "back"):
             documents.append({"label": side.title() + " document", "url": reverse("accounts:tenant_identity_document", args=[pk, side]), "preview": True})

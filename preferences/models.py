@@ -14,6 +14,7 @@ class TenantPreference(models.Model):
     maximum_budget = models.DecimalField(max_digits=12, decimal_places=2)
     preferred_room_type = models.CharField(max_length=16, choices=RoomType.choices)
     preferred_furnishing = models.CharField(max_length=16, choices=[("any", "Any"), *Furnishing.choices], default="any")
+    sharing_room = models.CharField(max_length=3, choices=[("yes", "Yes"), ("no", "No")], blank=True, default="")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -21,6 +22,7 @@ class TenantPreference(models.Model):
             models.CheckConstraint(condition=Q(maximum_budget__gt=0), name="preference_positive_budget"),
             models.CheckConstraint(condition=Q(latitude__isnull=True, longitude__isnull=True) | Q(latitude__isnull=False, longitude__isnull=False, latitude__gte=-90, latitude__lte=90, longitude__gte=-180, longitude__lte=180), name="preference_valid_coordinates"),
             models.CheckConstraint(condition=Q(preferred_room_type__in=RoomType.values, preferred_furnishing__in=["any", *Furnishing.values]), name="preference_valid_choices"),
+            models.CheckConstraint(condition=Q(sharing_room__in=["", "yes", "no"]), name="preference_valid_sharing_room"),
         ]
 
     def clean(self):

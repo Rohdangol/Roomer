@@ -2,9 +2,15 @@ from django.conf import settings
 from django.contrib.auth.models import AbstractUser, UserManager as DjangoUserManager
 from django.db import models
 from django.db.models.functions import Lower
+import re
+import unicodedata
 
 from .profile_storage import ProfilePictureStorage, profile_picture_path, validate_profile_picture
-from .storage import validate_tenant_identity_document, PrivateDocumentStorage, validate_identity_document, verification_document_path
+from .storage import validate_tenant_identity_document, PrivateDocumentStorage, verification_document_path
+
+
+def normalized_identity_number(number):
+    return re.sub(r"[\s-]+", "", unicodedata.normalize("NFKC", number)).upper()
 
 
 class UserManager(DjangoUserManager):
@@ -53,9 +59,14 @@ class OwnerVerification(models.Model):
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="owner_verification")
     document_type = models.CharField(max_length=20, choices=DocumentType.choices)
-    document = models.FileField(
+    front_document = models.FileField(
         storage=PrivateDocumentStorage(), upload_to=verification_document_path,
-        validators=[validate_identity_document],
+        validators=[validate_tenant_identity_document],
+    )
+    # Older approved submissions only have a front file; new forms require both sides.
+    back_document = models.FileField(
+        storage=PrivateDocumentStorage(), upload_to=verification_document_path,
+        validators=[validate_tenant_identity_document], blank=True,
     )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     submitted_at = models.DateTimeField()
@@ -82,6 +93,7 @@ class TenantIdentityAttempt(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="tenant_identity_attempts")
     document_type = models.CharField(max_length=20, choices=OwnerVerification.DocumentType.choices)
     document_number = models.CharField(max_length=100)
+    document_number_key = models.CharField(max_length=100, editable=False, default="")
     issued_date = models.DateField()
     front_document = models.FileField(storage=PrivateDocumentStorage(), upload_to=verification_document_path, validators=[validate_tenant_identity_document])
     back_document = models.FileField(storage=PrivateDocumentStorage(), upload_to=verification_document_path, validators=[validate_tenant_identity_document])
@@ -93,7 +105,7 @@ class TenantIdentityAttempt(models.Model):
 
     class Meta:
         ordering = ("-submitted_at", "-pk")
-        constraints = [models.UniqueConstraint(fields=["user"], condition=models.Q(status__in=["pending", "approved"]), name="tenant_identity_one_open"), models.CheckConstraint(condition=models.Q(status__in=["pending", "approved", "rejected"]), name="tenant_identity_status")]
+        constraints = [models.UniqueConstraint(fields=["user"], condition=models.Q(status__in=["pending", "approved"]), name="tenant_identity_one_open"), models.UniqueConstraint(fields=["document_number_key"], condition=models.Q(status__in=["pending", "approved"]), name="tenant_identity_unique_active_number"), models.CheckConstraint(condition=models.Q(status__in=["pending", "approved", "rejected"]), name="tenant_identity_status")]
         indexes = [models.Index(fields=["user", "submitted_at"]), models.Index(fields=["status", "submitted_at"])]
 
     def clean(self):
@@ -103,6 +115,12 @@ class TenantIdentityAttempt(models.Model):
         self.document_number = self.document_number.strip()
         if not self.document_number:
             raise ValidationError({"document_number": "Enter a document number."})
+        # Compare formatting-insensitive ID numbers without rewriting submitted history.
+        self.document_number_key = normalized_identity_number(self.document_number)
+        if not self.document_number_key:
+            raise ValidationError({"document_number": "Enter a valid government ID number."})
+        if TenantIdentityAttempt.objects.filter(document_number_key=self.document_number_key, status__in=["pending", "approved"]).exclude(user_id=self.user_id).exists():
+            raise ValidationError({"document_number": "This government ID number is already submitted for verification and is invalid for another account."})
         if self.issued_date and self.issued_date > timezone.localdate(timezone=ZoneInfo("Asia/Kathmandu")):
             raise ValidationError({"issued_date": "Enter a past or current AD date."})
         if self.user.role != "tenant":

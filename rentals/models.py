@@ -26,7 +26,7 @@ class RentalRequest(models.Model):
     preferred_move_in = models.DateField()
     total_occupancy = models.PositiveSmallIntegerField()
     occupant_group = models.CharField(max_length=16, choices=OccupantGroup.choices, default=OccupantGroup.JUST_ME)
-    message = models.TextField()
+    message = models.TextField(blank=True)
     rejection_reason = models.TextField(blank=True)
     roommate_consent = models.BooleanField(default=False)
 
@@ -41,7 +41,6 @@ class RentalRequest(models.Model):
             models.CheckConstraint(condition=Q(total_occupancy__gte=1), name="request_positive_occupancy"),
             models.CheckConstraint(condition=Q(status__in=["pending", "accepted", "rejected", "cancelled"]), name="request_valid_status"),
             models.CheckConstraint(condition=Q(status="pending", responded_at__isnull=True) | Q(status__in=["accepted", "rejected", "cancelled"], responded_at__isnull=False), name="request_response_consistent"),
-            models.CheckConstraint(condition=~Q(message=""), name="request_message_required"),
         ]
         indexes = [models.Index(fields=["listing", "status", "requested_at"]), models.Index(fields=["tenant", "status", "requested_at"])]
 
@@ -49,9 +48,7 @@ class RentalRequest(models.Model):
         return self.roommates.filter(replacement__isnull=True).select_related("review").order_by("pk")
 
     def clean(self):
-        self.message = self.message.strip()
-        if not self.message:
-            raise ValidationError({"message": "Enter a message for the Owner."})
+        self.message = (self.message or "").strip()
         if self.tenant_id and (self.tenant.role != "tenant" or self.tenant.is_staff):
             raise ValidationError("The applicant must be a Tenant.")
         if self.listing_revision_id and (self.listing_revision.listing_id != self.listing_id or self.listing_revision.approval_status != "approved"):

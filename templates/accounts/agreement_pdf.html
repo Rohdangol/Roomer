@@ -1,0 +1,19 @@
+{% extends 'accounts/owner_agreement_details.html' %}
+{% block title %}Rental Agreement #{{ agreement.display_id }} | Roomer{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}{% endblock %}
+{% block styles %}<style>{{ pdf_css|safe }}</style><style>
+@page { size: A4; margin: 14mm; }
+html, body { background: #fff !important; }
+.skip-link, .site-messages, .site-message { display: none !important; }
+.owner-agreement-detail { max-width: none; padding: 0 !important; }
+.owner-agreement-room, .owner-agreement-party-card, .agreement-detail-section, .owner-request-columns { break-inside: avoid; }
+.owner-agreement-room .owner-agreement-photo { min-height: 180px; }
+.owner-agreement-room .owner-agreement-photo img { max-height: 240px; }
+.owner-agreement-room-info .owner-agreement-location img { display: none; }
+a { color: inherit; text-decoration: none; }
+</style>{% endblock %}
+{% block agreement_back %}{% endblock %}
+{% block agreement_listing_link %}{% endblock %}
+{% block agreement_review_actions %}{% endblock %}

@@ -28,7 +28,7 @@ class RentalRequestForm(forms.Form):
     preferred_move_in = forms.DateField(label="Preferred Move-in Date", widget=forms.DateInput(attrs={"type": "date"}))
     occupant_group = forms.ChoiceField(label="Who will be living with you?", choices=RentalRequest.OccupantGroup.choices,
         widget=forms.RadioSelect)
-    message = forms.CharField(label="Message to Owner", widget=forms.Textarea(attrs={"rows": 4}))
+    message = forms.CharField(label="Message to Owner", required=False, widget=forms.Textarea(attrs={"rows": 4}))
     confirm = forms.BooleanField(label="I confirm that I want to send this rental request.")
 
     def __init__(self, *args, listing, **kwargs):

@@ -18,7 +18,7 @@ def save_preference_location(actor, location, latitude, longitude):
     if preference is None:
         raise ValidationError("Complete your Profile preferences first.")
     details = {name: getattr(preference, name) for name in (
-        "preferred_location", "latitude", "longitude", "maximum_budget", "preferred_room_type", "preferred_furnishing")}
+        "preferred_location", "latitude", "longitude", "maximum_budget", "preferred_room_type", "preferred_furnishing", "sharing_room")}
     details.update(preferred_location=location,
         latitude=Decimal(str(latitude)).quantize(Decimal("0.000001")),
         longitude=Decimal(str(longitude)).quantize(Decimal("0.000001")))
@@ -37,6 +37,8 @@ def save_tenant_preference(actor, details, amenity_ids=(), coordinates_selected=
     details = dict(details)
     details.setdefault("latitude", None)
     details.setdefault("longitude", None)
+    details.setdefault("sharing_room", preference.sharing_room)
+    fields.add("sharing_room")
     if set(details) != fields:
         raise ValidationError("Provide all required preference fields and no account/status fields.")
     # A renamed area must not retain an old map point unless explicitly selected anew.

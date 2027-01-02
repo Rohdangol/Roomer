@@ -83,7 +83,7 @@ def tenant_profile(request):
             messages.success(request, "Personal information updated.")
             return redirect("accounts:tenant_profile")
         if action == "preferences" and preference_form.is_valid():
-            details = {name: preference_form.cleaned_data[name] for name in ("preferred_location", "latitude", "longitude", "preferred_room_type", "maximum_budget", "preferred_furnishing")}
+            details = {name: preference_form.cleaned_data[name] for name in ("preferred_location", "latitude", "longitude", "preferred_room_type", "maximum_budget", "preferred_furnishing", "sharing_room")}
             try:
                 save_tenant_preference(request.user, details, amenity_ids=[amenity.pk for amenity in preference_form.cleaned_data["amenities"]], coordinates_selected=preference_form.cleaned_data.get("coordinates_selected", False))
             except ValidationError as error:

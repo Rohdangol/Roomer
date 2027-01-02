@@ -227,9 +227,15 @@ def agreement_download(request, pk, role="tenant"):
     agreement = get_object_or_404(scoped_agreements(request.user).select_related("current_terms"), pk=pk)
     if agreement.status not in ("scheduled", "active", "completed"):
         raise Http404
-    # Render the binding immutable version only; no public media file or guessed path exists.
-    response = render(request, "accounts/agreement_document.html", {"agreement": agreement, "terms": agreement.current_terms, "document_download": True})
-    response["Content-Disposition"] = f'attachment; filename="agreement-{agreement.display_id}.html"'
+    # Export only the binding version after the same role checks as agreement details.
+    from django.http import HttpResponse
+    from .agreement_pdf import PdfGenerationError, agreement_pdf
+    try:
+        content = agreement_pdf(agreement, request)
+    except PdfGenerationError:
+        return HttpResponse("Agreement PDF is temporarily unavailable.", status=503)
+    response = HttpResponse(content, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="agreement-{agreement.display_id}.pdf"'
     response["Cache-Control"] = "private, no-store"
     response["X-Content-Type-Options"] = "nosniff"
     return response

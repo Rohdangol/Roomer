@@ -38,11 +38,12 @@ class ProfilePictureForm(forms.ModelForm):
 class RoomPreferenceForm(forms.ModelForm):
     coordinates_selected = forms.BooleanField(required=False, widget=forms.HiddenInput)
     preferred_furnishing = forms.ChoiceField(choices=[("any", "Any"), *Furnishing.choices], required=False, initial="any", label="Furnishing")
+    sharing_room = forms.ChoiceField(choices=[("", "Choose an option"), ("yes", "Yes"), ("no", "No")], required=False, label="Will you be sharing the room?")
     amenities = forms.ModelMultipleChoiceField(queryset=Amenity.objects.all(), required=False, widget=forms.CheckboxSelectMultiple)
 
     class Meta:
         model = TenantPreference
-        fields = ("preferred_location", "latitude", "longitude", "preferred_room_type", "maximum_budget", "preferred_furnishing", "amenities", "coordinates_selected")
+        fields = ("preferred_location", "latitude", "longitude", "preferred_room_type", "maximum_budget", "preferred_furnishing", "sharing_room", "amenities", "coordinates_selected")
         labels = {"preferred_location": "Preferred Location", "preferred_room_type": "Room Type", "maximum_budget": "Maximum Monthly Budget (NPR)", "preferred_furnishing": "Furnishing"}
         help_texts = {"preferred_location": "Enter the area name. Map coordinates are optional; provide both or leave both empty."}
 

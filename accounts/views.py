@@ -112,7 +112,9 @@ def verification(request):
 
 
 @login_required(login_url="accounts:login")
-def verification_document(request, pk):
+def verification_document(request, pk, side="front"):
+    if side not in ("front", "back"):
+        raise Http404
     submission = OwnerVerification.objects.filter(pk=pk).first()
     can_review = request.user.is_active and request.user.is_staff and (
         request.user.has_perm("accounts.view_ownerverification")
@@ -121,15 +123,18 @@ def verification_document(request, pk):
     # Do not disclose whether another user's identity document exists.
     if submission is None or (submission.user_id != request.user.pk and not can_review):
         raise Http404
-    try:
-        document = submission.document.open("rb")
-    except OSError:
+    file = getattr(submission, f"{side}_document")
+    if not file:
         raise Http404
-    preview = request.GET.get("preview") == "1" and Path(submission.document.name).suffix.lower() in (".jpg", ".jpeg", ".png", ".pdf")
+    try:
+        document = file.open("rb")
+    except (OSError, ValueError):
+        raise Http404
+    preview = request.GET.get("preview") == "1" and Path(file.name).suffix.lower() in (".jpg", ".jpeg", ".png", ".pdf")
     response = FileResponse(
         document, as_attachment=not preview,
-        filename="identity-document" + Path(submission.document.name).suffix,
-        content_type=(guess_type(submission.document.name)[0] if preview else "application/octet-stream"),
+        filename=f"identity-{side}" + Path(file.name).suffix,
+        content_type=(guess_type(file.name)[0] if preview else "application/octet-stream"),
     )
     response["X-Content-Type-Options"] = "nosniff"
     response["Cache-Control"] = "private, no-store"

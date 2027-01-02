@@ -28,6 +28,8 @@ def room_preference_match(tenant, revision, parameters):
         form = RoomSearchForm(inputs)
         if not form.is_valid() or (not token and any(inputs.get(name) for name in ("q", "area", "city", "latitude", "longitude")) and not selected_location(inputs)):
             return {}
+        if form.cleaned_data.get("roommates_allowed") == "yes" and not revision.roommates_allowed:
+            return {}
         boundary = {name: form.cleaned_data.get(name) for name in ("latitude", "longitude", "radius")}
         preference, amenity_ids = preferences_from_filters(form.cleaned_data)
         source = "Based on saved preferences" if token and snapshot.get("source") == "saved" else "Based on your search preferences"
@@ -55,6 +57,8 @@ def room_preference_match(tenant, revision, parameters):
     else:
         preference = complete_preference(tenant)
         if preference is None:
+            return {}
+        if preference.sharing_room == "yes" and not revision.roommates_allowed:
             return {}
         boundary = saved_preference_boundary(preference)
         amenity_ids = set(preference.amenity_links.values_list("amenity_id", flat=True))

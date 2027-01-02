@@ -371,6 +371,8 @@
 :where(html.css-verification) .verification-panel p { overflow-wrap: anywhere; }
 :where(html.css-verification) .status { padding: 12px; background: var(--color-primary-soft); font-weight: 600; }
 :where(html.css-verification) .field { margin: 20px 0; }
+:where(html.css-verification) .owner-id-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+:where(html.css-verification) .owner-id-sides .field { min-width: 0; }
 :where(html.css-verification) label { display: block; margin-bottom: 8px; font-weight: 600; }
 :where(html.css-verification) select,
 :where(html.css-verification) input { width: 100%; padding: 10px; border: 1px solid var(--color-border); border-radius: 6px; color: var(--color-text); background: var(--color-surface); }
@@ -383,6 +385,7 @@
 :where(html.css-verification) .logout { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--color-border); }
 @media (max-width: 700px) {
 :where(html.css-verification) .verification-panel { margin: 16px; padding: 24px; }
+:where(html.css-verification) .owner-id-sides { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 /* ===== accounts / verify_email ===== */
 /* Center only the email confirmation page, including its error state. */
@@ -2649,7 +2652,9 @@ html[data-theme="dark"]:where(:has(body.roomer-native-admin)) {
 .roomer-core .request-submission-form .occupant-choice { border: 0; padding: 0; margin: 0; min-width: 0; }
 .roomer-core .request-submission-form .occupant-choice legend { margin-bottom: 10px; font-weight: 600; }
 .roomer-core .request-submission-form #id_occupant_group { display: flex; flex-wrap: wrap; gap: 10px; }
-.roomer-core .request-submission-form #id_occupant_group label { display: flex; align-items: center; gap: 7px; padding: 9px 14px; border: 1px solid var(--color-border); border-radius: 999px; cursor: pointer; }
+.roomer-core .request-submission-form #id_occupant_group > div { flex: 0 0 auto; }
+.roomer-core .request-submission-form #id_occupant_group label { display: flex; width: max-content; max-width: 100%; align-items: center; gap: 7px; margin: 0; padding: 9px 14px; border: 1px solid var(--color-border); border-radius: 999px; white-space: nowrap; cursor: pointer; }
+.roomer-core .request-submission-form .occupant-choice input[type=radio] { width: 18px; height: 18px; flex: 0 0 18px; margin: 0; padding: 0; accent-color: var(--color-secondary); }
 .roomer-core .request-submission-form #id_occupant_group label:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-soft); }
 .roomer-core .request-submission-form #id_occupant_group label:focus-within { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
 .roomer-core [data-people] { counter-reset: roommate; }

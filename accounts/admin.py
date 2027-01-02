@@ -60,9 +60,13 @@ class OwnerVerificationAdmin(admin.ModelAdmin):
     fields = ("user", "document_type", "document_download", "submitted_at", "submitted_version", "status", "rejection_reason", "reviewed_by", "reviewed_at")
     readonly_fields = ("user", "document_type", "document_download", "submitted_at", "reviewed_by", "reviewed_at")
 
-    @admin.display(description="Identity document")
+    @admin.display(description="Identity documents")
     def document_download(self, obj):
-        return format_html('<a href="{}">Download document for review</a>', reverse("accounts:verification_document", args=[obj.pk]))
+        front = format_html('<a href="{}">Front</a>', reverse("accounts:owner_identity_document", args=[obj.pk, "front"]))
+        if not obj.back_document:
+            return front
+        back = format_html('<a href="{}">Back</a>', reverse("accounts:owner_identity_document", args=[obj.pk, "back"]))
+        return format_html('{} / {}', front, back)
 
     def has_add_permission(self, request):
         return False

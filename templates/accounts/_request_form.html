@@ -10,7 +10,7 @@
             {% elif field.name == 'occupant_group' %}
                 <fieldset class="occupant-choice"><legend>{{ field.label }} *</legend>{{ field }}</fieldset>
             {% else %}
-                <label for="{{ field.id_for_label }}">{{ field.label }} *</label>{{ field }}
+                <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}
             {% endif %}
             {{ field.errors }}
         </div>

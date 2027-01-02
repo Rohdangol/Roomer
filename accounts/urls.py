@@ -95,6 +95,7 @@ urlpatterns = [
     path("admin/profile-photos/<int:pk>/", admin_dashboard_views.profile_photo, name="admin_profile_photo"),
     path("verification/", views.verification, name="verification"),
     path("verification/<int:pk>/document/", views.verification_document, name="verification_document"),
+    path("verification/<int:pk>/document/<str:side>/", views.verification_document, name="owner_identity_document"),
     path("login/", views.sign_in, name="login"),
     path("logout/", views.sign_out, name="logout"),
     path("register/", views.register, name="register"),

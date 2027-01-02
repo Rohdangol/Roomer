@@ -28,6 +28,8 @@ def preference_search_url(preference, query="", area="", city="", selection=None
                   "room_type": preference.preferred_room_type,
                   "furnishing": "" if preference.preferred_furnishing == "any" else preference.preferred_furnishing,
                   "amenities": list(preference.amenity_links.values_list("amenity_id", flat=True))}
+    if preference.sharing_room == "yes":
+        parameters["roommates_allowed"] = "yes"
     if area:
         parameters["area"] = area
     if city:

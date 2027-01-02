@@ -57,10 +57,11 @@ def home(request):
     form = TextOnlyPreferenceForm(request.POST if request.method == "POST" else None,
         instance=TenantPreference(tenant=request.user),
         initial={**{name: location_parameters.get(name, "") for name in ("latitude", "longitude", "point_location", "resolved_label", "location_token", "point_source")}, "preferred_location": query or area, "preferred_furnishing": "any"})
+    form.fields["sharing_room"].required = True
     if request.method == "POST" and not location_ok:
         form.add_error("preferred_location", "Choose a location from the suggestions.")
     if request.method == "POST" and form.is_valid():
-        fields = ("preferred_location", "latitude", "longitude", "maximum_budget", "preferred_room_type", "preferred_furnishing")
+        fields = ("preferred_location", "latitude", "longitude", "maximum_budget", "preferred_room_type", "preferred_furnishing", "sharing_room")
         try:
             preference = save_tenant_preference(request.user, {name: form.cleaned_data[name] for name in fields},
                 amenity_ids=[item.pk for item in form.cleaned_data["amenities"]],

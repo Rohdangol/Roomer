@@ -48,6 +48,7 @@ db.sqlite3-journal
 # --------------------
 media/
 private_identity/
+demo_assets/
 
 
 # --------------------

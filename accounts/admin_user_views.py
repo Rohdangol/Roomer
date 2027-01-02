@@ -84,8 +84,11 @@ def user_details(request, pk):
         if can_view(request, model) and (request.user.has_perm(f"accounts.view_{model._meta.model_name}")
                 or request.user.has_perm(f"accounts.change_{model._meta.model_name}")):
             if person.role == User.Role.OWNER:
-                documents.append({"label": "Identity document", "url": reverse("accounts:verification_document", args=[identity.pk]),
-                    "pdf": identity.document.name.lower().endswith(".pdf")})
+                for side in ("front", "back"):
+                    file = getattr(identity, f"{side}_document")
+                    if file:
+                        documents.append({"label": side.title() + " document", "url": reverse("accounts:owner_identity_document", args=[identity.pk, side]),
+                            "pdf": file.name.lower().endswith(".pdf")})
             else:
                 for side in ("front", "back"):
                     documents.append({"label": side.title() + " document",

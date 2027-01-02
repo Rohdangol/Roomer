@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.mail import send_mail
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.urls import reverse
 
@@ -95,7 +95,14 @@ def submit_tenant_identity(actor, details):
     for document in (attempt.front_document, attempt.back_document):
         validate_tenant_document(document)
     attempt.full_clean()
-    attempt.save()
+    try:
+        # The unique DB constraint handles two accounts submitting the same ID at once.
+        with transaction.atomic():
+            attempt.save()
+    except IntegrityError as error:
+        if getattr(getattr(error.__cause__, "diag", None), "constraint_name", None) != "tenant_identity_unique_active_number":
+            raise
+        raise ValidationError({"document_number": "This government ID number is already submitted for verification and is invalid for another account."}) from error
     return attempt
 
 

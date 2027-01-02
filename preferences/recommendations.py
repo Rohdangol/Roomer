@@ -79,6 +79,8 @@ def recommend_rooms(tenant, preference=None, limit=3, filters=None):
     else:
         preferred = set(preference.amenity_links.values_list("amenity_id", flat=True))
         boundary = saved_preference_boundary(preference)
+        if preference.sharing_room == "yes":
+            boundary["roommates_allowed"] = "yes"
     if not valid_boundary(boundary):
         return []
     rooms = list(recommendation_candidates(tenant, boundary))
@@ -111,6 +113,7 @@ def recommendation_context(tenant, preference, amenity_ids, source="saved", boun
         "max_budget": str(preference.maximum_budget) if preference.maximum_budget is not None else "",
         "room_type": preference.preferred_room_type,
         "furnishing": "" if preference.preferred_furnishing == "any" else preference.preferred_furnishing,
+        "roommates_allowed": "yes" if getattr(preference, "sharing_room", "") == "yes" else "",
         "amenities": sorted(amenity_ids),
     }}, salt="roomer.preference-match", compress=True)
 

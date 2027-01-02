@@ -1,8 +1,10 @@
-{% extends 'accounts/base_role.html' %} {% load static %} {% block title
-%}Tenant Home | Roomer{% endblock %} {% block body_class %}roomer-public
-tenant-home-page{% endblock %} {% block styles %}{% endblock %} {% block
-css_scope %}roomer-core css-amenity-choices css-location-autocomplete
-css-preference-onboarding css-tenant-home{% endblock %} {% block scripts %}
+{% extends 'accounts/base_role.html' %}
+{% load static %}
+{% block title %}Tenant Home | Roomer{% endblock %}
+{% block body_class %}roomer-public tenant-home-page{% endblock %}
+{% block styles %}{% endblock %}
+{% block css_scope %}roomer-core css-amenity-choices css-location-autocomplete css-preference-onboarding css-tenant-home{% endblock %}
+{% block scripts %}
 <script src="{% static 'accounts/location_autocomplete.js' %}" defer></script>
 <script src="{% static 'accounts/preference_onboarding.js' %}" defer></script>
 <script src="{% static 'accounts/tenant_home.js' %}" defer></script>
@@ -13,7 +15,7 @@ css-preference-onboarding css-tenant-home{% endblock %} {% block scripts %}
     class="tenant-hero tenant-hero-photo"
     aria-labelledby="hero-title"
     style="
-      --tenant-hero-image: url(&quot;{% static &quot;accounts/images/Tenant_hero.jpg&quot; %}&quot;);
+      --tenant-hero-image: url(&quot;{% static 'accounts/images/Tenant_hero.jpg' %}&quot;);
     "
   >
     <h1 id="hero-title">Find a place that<br />feels like home.</h1>
@@ -30,8 +32,7 @@ css-preference-onboarding css-tenant-home{% endblock %} {% block scripts %}
       method="get"
       action="{% url 'accounts:tenant' %}"
     >
-      <input type="hidden" name="search" value="1" />{% include
-      'accounts/_search_point_fields.html' %}
+      <input type="hidden" name="search" value="1" />{% include 'accounts/_search_point_fields.html' %}
       <label class="search-label" for="location-query"
         >Where do you want to live?</label
       >
@@ -87,8 +88,7 @@ css-preference-onboarding css-tenant-home{% endblock %} {% block scripts %}
   <div class="search-feedback" role="status">
     Showing available rooms for
     <strong
-      >{% if query %}{{ query }}{% else %}{{ area }}{% if city %}, {{ city }}{%
-      endif %}{% endif %}</strong
+      >{% if query %}{{ query }}{% else %}{{ area }}{% if city %}, {{ city }}{% endif %}{% endif %}</strong
     >. <a href="{% url 'accounts:tenant' %}">Clear search</a>
   </div>
   {% endif %}
@@ -112,9 +112,7 @@ css-preference-onboarding css-tenant-home{% endblock %} {% block scripts %}
         <p>Save your preferences to prepare personalized room matches.</p>
         <a href="{% url 'accounts:tenant' %}?search=1">Complete Preferences</a>
       </div>
-      {% else %}{% for listing in recommended_rooms %}{% include
-      'accounts/_room_card.html' with listing=listing show_match=True %}{% empty
-      %}
+      {% else %}{% for listing in recommended_rooms %}{% include 'accounts/_room_card.html' with listing=listing show_match=True %}{% empty %}
       <div class="empty-state">
         <h3>No available rooms to recommend</h3>
         <p>
@@ -141,12 +139,10 @@ css-preference-onboarding css-tenant-home{% endblock %} {% block scripts %}
         >
       </div>
       <div class="fresh-rooms">
-        {% for listing in fresh_rooms %}{% include 'accounts/_room_card.html'
-        with listing=listing compact=True %}{% empty %}
+        {% for listing in fresh_rooms %}{% include 'accounts/_room_card.html' with listing=listing compact=True %}{% empty %}
         <div class="empty-state">
           <p>
-            No recently published rooms{% if has_filter %} match this location{%
-            endif %}.
+            No recently published rooms{% if has_filter %} match this location{% endif %}.
           </p>
         </div>
         {% endfor %}
@@ -204,5 +200,4 @@ css-preference-onboarding css-tenant-home{% endblock %} {% block scripts %}
   </section>
   {% endcomment %}
 </div>
-{% include 'accounts/_neighbourhood_modal.html' %} {% if show_preferences %}{%
-include 'accounts/_preference_onboarding.html' %}{% endif %} {% endblock %}
+{% include 'accounts/_neighbourhood_modal.html' %} {% if show_preferences %}{% include 'accounts/_preference_onboarding.html' %}{% endif %} {% endblock %}
